@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แดชบอร์ดสรุปผลการประเมินสมรรถนะเวรตรวจการพยาบาล | Nursing Supervisor Dashboard</title>
+    <!-- Google Fonts: Prompt & Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                        display: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            teal: '#0D9488',
+                            tealDark: '#0F766E',
+                            tealLight: '#CCFBF1',
+                            navy: '#0F172A',
+                            slate: '#F8FAFC',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            font-family: 'Sarabun', sans-serif;
+        }
+        h1, h2, h3, h4, .font-prompt {
+            font-family: 'Prompt', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        .tab-active {
+            border-bottom: 3px solid #0D9488;
+            color: #0D9488;
+            font-weight: 600;
+            background-color: #F0FDFA;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 320px;
+        }
+        @media (max-width: 640px) {
+            .chart-container {
+                height: 260px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-[#0F172A] text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-[#0D9488] p-2.5 rounded-xl shadow-lg shadow-teal-900/30">
+                        <i data-lucide="activity" class="w-7 h-7 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-snug">
+                            ระบบติดตามและประเมินผลสมรรถนะเวรตรวจการพยาบาล
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-300">
+                            Nursing Supervisor Competency & Knowledge Quiz Evaluation Dashboard
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs bg-slate-800/80 px-3.5 py-2 rounded-xl border border-slate-700 self-start md:self-auto">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-slate-300">ช่วงข้อมูล: <strong class="text-white font-medium">มิ.ย. – ก.ย. 2569</strong></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Interactive Global Filter Bar -->
+    <section class="bg-white border-b border-slate-200 shadow-sm z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2 text-sm font-semibold text-slate-700 font-prompt">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#0D9488]"></i>
+                    <span>ตัวกรองข้อมูลแบบเรียลไทม์ (Interactive Filters)</span>
+                </div>
+                <button id="resetFiltersBtn" class="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>รีเซ็ตตัวกรอง</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <!-- 1. กลุ่มงาน (Ward) -->
+                <div>
+                    <label for="filterWard" class="block text-xs font-medium text-slate-500 mb-1">กลุ่มงาน (Ward)</label>
+                    <select id="filterWard" class="w-full rounded-xl border-slate-300 bg-slate-50 text-sm text-slate-800 py-2 px-3 border focus:border-[#0D9488] focus:ring-2 focus:ring-teal-500/20 outline-none transition">
+                        <option value="ALL">ทั้งหมด (ทุกกลุ่มงาน)</option>
+                        <option value="อายุรกรรม">อายุรกรรม</option>
+                        <option value="ศัลยกรรม">ศัลยกรรม</option>
+                        <option value="สูติกรรม">สูติกรรม</option>
+                        <option value="กุมารเวชกรรม">กุมารเวชกรรม</option>
+                        <option value="ICU">ICU</option>
+                        <option value="OR">OR</option>
+                        <option value="ER">ER</option>
+                        <option value="อื่น ๆ">อื่น ๆ</option>
+                        <option value="ไม่ระบุ">ไม่ระบุ</option>
+                    </select>
+                </div>
+
+                <!-- 2. ประเภทเวรตรวจการ (AssignmentType) -->
+                <div>
+                    <label for="filterAssignment" class="block text-xs font-medium text-slate-500 mb-1">ประเภทเวรตรวจการ</label>
+                    <select id="filterAssignment" class="w-full rounded-xl border-slate-300 bg-slate-50 text-sm text-slate-800 py-2 px-3 border focus:border-[#0D9488] focus:ring-2 focus:ring-teal-500/20 outline-none transition">
+                        <option value="ALL">ทั้งหมด (ทุกประเภทเวร)</option>
+                        <option value="เวรตรวจการประจำ">เวรตรวจการประจำ</option>
+                        <option value="เวรตรวจการสำรอง">เวรตรวจการสำรอง</option>
+                        <option value="เวรตรวจการใหม่">เวรตรวจการใหม่</option>
+                    </select>
+                </div>
+
+                <!-- 3. รอบการประเมิน (Round) -->
+                <div>
+                    <label for="filterRound" class="block text-xs font-medium text-slate-500 mb-1">รอบการประเมิน</label>
+                    <select id="filterRound" class="w-full rounded-xl border-slate-300 bg-slate-50 text-sm text-slate-800 py-2 px-3 border focus:border-[#0D9488] focus:ring-2 focus:ring-teal-500/20 outline-none transition">
+                        <option value="ALL">ทั้งหมด (ทุกรอบ)</option>
+                        <option value="ครั้งแรก">ครั้งแรก</option>
+                        <option value="ประจำปี">ประจำปี</option>
+                        <option value="6 เดือน">6 เดือน</option>
+                        <option value="ไม่ระบุ">ไม่ระบุ</option>
+                    </select>
+                </div>
+
+                <!-- 4. ประเภทผู้ประเมิน (EvaluatorType) -->
+                <div>
+                    <label for="filterEvaluator" class="block text-xs font-medium text-slate-500 mb-1">ประเภทผู้ประเมิน</label>
+                    <select id="filterEvaluator" class="w-full rounded-xl border-slate-300 bg-slate-50 text-sm text-slate-800 py-2 px-3 border focus:border-[#0D9488] focus:ring-2 focus:ring-teal-500/20 outline-none transition">
+                        <option value="ALL">ทั้งหมด</option>
+                        <option value="self">ประเมินตนเอง (Self)</option>
+                        <option value="mentor">พี่เลี้ยงประเมิน (Mentor)</option>
+                    </select>
+                </div>
+
+                <!-- 5. ค้นหาชื่อพยาบาลหรือหน่วยงาน -->
+                <div>
+                    <label for="filterSearch" class="block text-xs font-medium text-slate-500 mb-1">ค้นหาชื่อพยาบาล / หน่วยงาน</label>
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                        <input type="text" id="filterSearch" placeholder="พิมพ์ชื่อ หรือ หอผู้ป่วย..." class="w-full rounded-xl border-slate-300 bg-slate-50 text-sm text-slate-800 py-2 pl-9 pr-3 border focus:border-[#0D9488] focus:ring-2 focus:ring-teal-500/20 outline-none transition">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <nav class="flex space-x-2 overflow-x-auto" aria-label="Tabs">
+                <button onclick="switchTab('overview')" id="tab-btn-overview" class="tab-active whitespace-nowrap py-3.5 px-4 text-sm font-prompt flex items-center gap-2 rounded-t-xl transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>1. ภาพรวมสมรรถนะ (Competency Overview)</span>
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-btn-quiz" class="text-slate-600 hover:text-slate-900 hover:bg-slate-50 whitespace-nowrap py-3.5 px-4 text-sm font-prompt flex items-center gap-2 rounded-t-xl transition-all">
+                    <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                    <span>2. ผลแบบทดสอบความรู้ (Quiz Analytics)</span>
+                </button>
+                <button onclick="switchTab('records')" id="tab-btn-records" class="text-slate-600 hover:text-slate-900 hover:bg-slate-50 whitespace-nowrap py-3.5 px-4 text-sm font-prompt flex items-center gap-2 rounded-t-xl transition-all">
+                    <i data-lucide="table-2" class="w-4 h-4"></i>
+                    <span>3. ทะเบียนข้อมูลรายบุคคล (Individual Records)</span>
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: COMPETENCY OVERVIEW                                -->
+        <!-- ========================================================= -->
+        <div id="tab-content-overview" class="space-y-6">
+            
+            <!-- KPI Cards 4 ใบ -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- KPI 1 -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">การประเมินสมรรถนะทั้งหมด</p>
+                            <div class="mt-2 flex items-baseline gap-2">
+                                <span id="kpi-assess-count" class="text-3xl font-bold text-[#0F172A] font-prompt">0</span>
+                                <span class="text-sm text-slate-500">รายการ</span>
+                            </div>
+                        </div>
+                        <div class="p-2.5 bg-teal-50 text-[#0D9488] rounded-xl">
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                        <span>จำนวนผู้รับการประเมิน:</span>
+                        <span id="kpi-assess-unique" class="font-semibold text-[#0D9488] bg-teal-50 px-2 py-0.5 rounded-md">0 คน</span>
+                    </div>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">คะแนนเฉลี่ยสมรรถนะรวม</p>
+                            <div class="mt-2 flex items-baseline gap-2">
+                                <span id="kpi-assess-mean" class="text-3xl font-bold text-[#0D9488] font-prompt">0.00</span>
+                                <span class="text-sm text-slate-500">/ 100</span>
+                            </div>
+                        </div>
+                        <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
+                            <i data-lucide="award" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                        <span>มัธยฐาน: <strong id="kpi-assess-median" class="text-slate-800">0</strong></span>
+                        <span>Min-Max: <strong id="kpi-assess-minmax" class="text-slate-800">0-0</strong></span>
+                    </div>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">อัตราผ่านเกณฑ์มาตรฐาน (≥60)</p>
+                            <div class="mt-2 flex items-baseline gap-2">
+                                <span id="kpi-assess-passrate" class="text-3xl font-bold text-emerald-600 font-prompt">0.0%</span>
+                            </div>
+                        </div>
+                        <div class="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                        <span>ผ่านเกณฑ์: <strong id="kpi-assess-passcount" class="text-emerald-600">0</strong></span>
+                        <span>ต้องพัฒนา (&lt;60): <strong id="kpi-assess-failcount" class="text-rose-600">0</strong></span>
+                    </div>
+                </div>
+
+                <!-- KPI 4 -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">คะแนนเฉลี่ยแบบทดสอบ (Quiz)</p>
+                            <div class="mt-2 flex items-baseline gap-2">
+                                <span id="kpi-overview-quiz-mean" class="text-3xl font-bold text-indigo-600 font-prompt">0.00</span>
+                                <span class="text-sm text-slate-500">/ 40</span>
+                            </div>
+                        </div>
+                        <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+                            <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                        <span>คิดเป็นร้อยละ: <strong id="kpi-overview-quiz-pct" class="text-indigo-600">0.0%</strong></span>
+                        <span id="kpi-overview-quiz-n" class="text-slate-500">(0 รายการ)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Insights Auto-Analysis Box -->
+            <div class="bg-gradient-to-r from-[#0F172A] to-slate-800 rounded-2xl p-5 sm:p-6 text-white shadow-md">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <div class="p-1.5 bg-teal-500/20 rounded-lg border border-teal-400/30">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-teal-300"></i>
+                    </div>
+                    <h2 class="text-base sm:text-lg font-semibold font-prompt text-white">
+                        สรุปข้อค้นพบสำคัญอัตโนมัติ (Automated Key Insights)
+                    </h2>
+                </div>
+                <div id="keyInsightsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-slate-200">
+                    <!-- Populated dynamically by JS -->
+                </div>
+            </div>
+
+            <!-- Charts Row 1: Radar/Bar C1-C10 + Doughnut Score Levels -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- C1 - C10 Chart -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="text-base font-semibold text-slate-800 font-prompt">คะแนนเฉลี่ยสมรรถนะรายด้าน (C1 – C10)</h3>
+                            <p class="text-xs text-slate-500">คะแนนเต็ม 5.00 คะแนนต่อด้าน (แสดงจุดแข็งสูงสุดและจุดที่ควรพัฒนา)</p>
+                        </div>
+                        <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start">
+                            <button onclick="toggleCChartType('bar')" id="btn-c-bar" class="px-3 py-1 text-xs font-medium rounded-lg bg-white text-[#0D9488] shadow-sm transition">กราฟแท่ง</button>
+                            <button onclick="toggleCChartType('radar')" id="btn-c-radar" class="px-3 py-1 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition">กราฟเรดาร์</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Highlight Badges for Max / Min C -->
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-2.5 flex items-center gap-2.5">
+                            <div class="bg-emerald-500 text-white p-1.5 rounded-lg shrink-0">
+                                <i data-lucide="trending-up" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-[11px] text-emerald-700 font-medium">สมรรถนะสูงสุด (จุดแข็ง)</p>
+                                <p id="badge-max-c" class="text-xs sm:text-sm font-bold text-emerald-950 truncate">-</p>
+                            </div>
+                        </div>
+                        <div class="bg-rose-50/80 border border-rose-200 rounded-xl p-2.5 flex items-center gap-2.5">
+                            <div class="bg-rose-500 text-white p-1.5 rounded-lg shrink-0">
+                                <i data-lucide="trending-down" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-[11px] text-rose-700 font-medium">สมรรถนะต่ำสุด (ควรพัฒนา)</p>
+                                <p id="badge-min-c" class="text-xs sm:text-sm font-bold text-rose-950 truncate">-</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container flex-grow">
+                        <canvas id="competencyDomainsChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Score Distribution Doughnut -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
+                    <div class="mb-4">
+                        <h3 class="text-base font-semibold text-slate-800 font-prompt">สัดส่วนระดับคะแนนสมรรถนะรวม</h3>
+                        <p class="text-xs text-slate-500">จำแนกตามเกณฑ์มาตรฐาน 5 ระดับ (เต็ม 100 คะแนน)</p>
+                    </div>
+                    <div class="chart-container flex-grow flex items-center justify-center">
+                        <canvas id="scoreLevelDoughnutChart"></canvas>
+                    </div>
+                    <div id="doughnutLegendCustom" class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                        <!-- Custom summary pills -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row 2: Assignment Type Comparison + Ward Comparison -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Assignment Type Chart -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
+                    <div class="mb-4">
+                        <h3 class="text-base font-semibold text-slate-800 font-prompt">เปรียบเทียบคะแนนตามประเภทเวรตรวจการ</h3>
+                        <p class="text-xs text-slate-500">ค่าเฉลี่ยคะแนนรวม (เต็ม 100) และจำนวนรายการในแต่ละกลุ่ม</p>
+                    </div>
+                    <div class="chart-container flex-grow">
+                        <canvas id="assignmentTypeChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Ward Comparison Chart -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
+                    <div class="mb-4">
+                        <h3 class="text-base font-semibold text-slate-800 font-prompt">เปรียบเทียบคะแนนเฉลี่ยตามกลุ่มงาน (Ward)</h3>
+                        <p class="text-xs text-slate-500">เรียงลำดับจากคะแนนเฉลี่ยสูงสุด พร้อมแสดงจำนวนครั้งที่ประเมิน (n)</p>
+                    </div>
+                    <div class="chart-container flex-grow">
+                        <canvas id="wardComparisonChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Competency C1-C10 Reference Legend -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <h3 class="text-sm font-semibold text-slate-800 font-prompt mb-3 flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-4 h-4 text-[#0D9488]"></i>
+                    <span>คำอธิบายตัวชี้วัดสมรรถนะเวรตรวจการพยาบาล (C1 – C10)</span>
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-[#0D9488]">C1:</strong> การบริหารจัดการอัตรากำลังและภาระงาน</div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-[#0D9488]">C2:</strong> การตัดสินใจทางคลินิกและแก้ไขปัญหาเฉพาะหน้า</div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-[#0D9488]">C3:</strong> การจัดการภาวะวิกฤตและเหตุฉุกเฉิน</div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-[#0D9488]">C4:</strong> การนิเทศและกำกับติดตามมาตรฐานการพยาบาล</div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-[#0D9488]">C5:</strong> การสื่อสารและประสานงานสหสาขาวิชาชีพ</div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-[#0D9488]">C6:</strong> การบริหารความเสี่ยงและความปลอดภัยผู้ป่วย</div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-[#0D9488]">C7:</strong> การจัดการทรัพยากรและเครื่องมือทางการแพทย์</div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-[#0D9488]">C8:</strong> จริยธรรม จรรยาบรรณ และพิทักษ์สิทธิผู้ป่วย</div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-[#0D9488]">C9:</strong> ภาวะผู้นำและการให้คำปรึกษาแก่ทีมการพยาบาล</div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-[#0D9488]">C10:</strong> การรายงานและส่งต่อข้อมูลทางการบริหาร</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: QUIZ ANALYTICS                                     -->
+        <!-- ========================================================= -->
+        <div id="tab-content-quiz" class="hidden space-y-6">
+            
+            <!-- Info Banner -->
+            <div class="bg-teal-50 border border-teal-200 rounded-2xl p-4 flex items-start sm:items-center gap-3 text-xs sm:text-sm text-teal-900">
+                <i data-lucide="info" class="w-5 h-5 text-[#0D9488] shrink-0 mt-0.5 sm:mt-0"></i>
+                <div>
+                    <strong>หมายเหตุชุดข้อมูลแบบทดสอบ:</strong> ระบบได้คัดกรองรายการทดสอบระบบออกแล้ว คงเหลือข้อมูลการทำแบบทดสอบจริงทั้งหมด <strong>192 รายการ</strong> จากผู้เข้าสอบ <strong>129 คน</strong> (รองรับการกรองตามกลุ่มงาน รอบประเมิน และคำค้นหาจากแถบด้านบน)
+                </div>
+            </div>
+
+            <!-- Quiz KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500">จำนวนครั้งที่ทำแบบทดสอบ</p>
+                            <p id="quiz-kpi-total" class="text-3xl font-bold text-[#0F172A] font-prompt mt-2">0</p>
+                        </div>
+                        <div class="p-2.5 bg-teal-50 text-[#0D9488] rounded-xl">
+                            <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-3 pt-2 border-t border-slate-100">ครั้งที่ส่งคำตอบเข้าสู่ระบบ</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500">จำนวนผู้เข้าสอบ (คน)</p>
+                            <p id="quiz-kpi-unique" class="text-3xl font-bold text-[#0D9488] font-prompt mt-2">0</p>
+                        </div>
+                        <div class="p-2.5 bg-sky-50 text-sky-600 rounded-xl">
+                            <i data-lucide="user-check" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-3 pt-2 border-t border-slate-100">เฉลี่ย <span id="quiz-kpi-attempts-per-user" class="font-semibold text-slate-700">0</span> ครั้ง/คน</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500">คะแนนเฉลี่ยแบบทดสอบ</p>
+                            <div class="mt-2 flex items-baseline gap-1.5">
+                                <span id="quiz-kpi-mean" class="text-3xl font-bold text-indigo-600 font-prompt">0.00</span>
+                                <span class="text-sm text-slate-500">/ 40</span>
+                            </div>
+                        </div>
+                        <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+                            <i data-lucide="target" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-3 pt-2 border-t border-slate-100">คิดเป็นร้อยละ <span id="quiz-kpi-pct" class="font-semibold text-indigo-600">0.0%</span></p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500">อัตราได้คะแนนเต็ม 100% (40/40)</p>
+                            <p id="quiz-kpi-perfect-rate" class="text-3xl font-bold text-emerald-600 font-prompt mt-2">0.0%</p>
+                        </div>
+                        <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-3 pt-2 border-t border-slate-100">จำนวนที่ได้ 40 เต็ม: <span id="quiz-kpi-perfect-count" class="font-semibold text-emerald-600">0</span> ครั้ง</p>
+                </div>
+            </div>
+
+            <!-- Quiz Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Score Distribution Bar -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <h3 class="text-base font-semibold text-slate-800 font-prompt">การกระจายคะแนนแบบทดสอบ (Score Distribution)</h3>
+                    <p class="text-xs text-slate-500 mb-4">จำแนกตามช่วงคะแนน 40, 39, 38, 37 และต่ำกว่า 37 คะแนน</p>
+                    <div class="chart-container">
+                        <canvas id="quizDistributionChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Monthly / Daily Trend -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="text-base font-semibold text-slate-800 font-prompt">แนวโน้มการส่งแบบทดสอบความรู้</h3>
+                            <p class="text-xs text-slate-500">จำนวนครั้งที่ส่งแบบทดสอบจำแนกตามช่วงเวลา (ก.ค. – ก.ย. 2569)</p>
+                        </div>
+                        <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start">
+                            <button onclick="toggleQuizTrendMode('daily')" id="btn-q-daily" class="px-3 py-1 text-xs font-medium rounded-lg bg-white text-[#0D9488] shadow-sm transition">รายวัน</button>
+                            <button onclick="toggleQuizTrendMode('monthly')" id="btn-q-monthly" class="px-3 py-1 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition">รายเดือน</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="quizTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Table -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-semibold text-slate-800 font-prompt">รายชื่อผู้ทำแบบทดสอบความรู้ (<span id="quiz-table-count">0</span> รายการ)</h3>
+                        <p class="text-xs text-slate-500">สามารถคลิกหัวตารางเพื่อเรียงลำดับคะแนนหรือวันที่ได้</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="quizSortSelect" onchange="renderQuizTable()" class="rounded-xl border-slate-300 bg-slate-50 text-xs text-slate-700 py-2 px-3 border outline-none focus:border-[#0D9488]">
+                            <option value="date_desc">เรียงตามวันที่ (ล่าสุดก่อน)</option>
+                            <option value="date_asc">เรียงตามวันที่ (เก่าสุดก่อน)</option>
+                            <option value="score_desc">เรียงตามคะแนน (มาก → น้อย)</option>
+                            <option value="score_asc">เรียงตามคะแนน (น้อย → มาก)</option>
+                            <option value="name_asc">เรียงตามชื่อ (ก → ฮ)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="overflow-x-auto max-h-[480px]">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-xs font-semibold text-slate-600 font-prompt">
+                            <tr>
+                                <th class="py-3 px-4">ลำดับ</th>
+                                <th class="py-3 px-4">วันที่สอบ</th>
+                                <th class="py-3 px-4">ชื่อ-สกุล</th>
+                                <th class="py-3 px-4">หน่วยงาน / กลุ่มงาน</th>
+                                <th class="py-3 px-4">รอบการสอบ</th>
+                                <th class="py-3 px-4 text-center">คะแนน (เต็ม 40)</th>
+                                <th class="py-3 px-4 text-center">ร้อยละ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="quizTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: INDIVIDUAL RECORDS                                 -->
+        <!-- ========================================================= -->
+        <div id="tab-content-records" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-semibold text-slate-800 font-prompt">
+                            ทะเบียนข้อมูลการประเมินสมรรถนะรายบุคคล (<span id="records-count-badge" class="text-[#0D9488]">0</span> รายการ)
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            คลิกที่แถวรายการหรือปุ่ม <span class="text-[#0D9488] font-medium">"ดูกราฟรายบุคคล"</span> เพื่อเปรียบเทียบสมรรถนะ C1–C10 กับค่าเฉลี่ยรวม
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <select id="recordSortSelect" onchange="renderRecordsTable()" class="rounded-xl border-slate-300 bg-slate-50 text-xs text-slate-700 py-2 px-3 border outline-none focus:border-[#0D9488]">
+                            <option value="date_desc">วันที่ประเมิน (ล่าสุด)</option>
+                            <option value="score_desc">คะแนนรวม (สูงสุด → ต่ำสุด)</option>
+                            <option value="score_asc">คะแนนรวม (ต่ำสุด → สูงสุด)</option>
+                            <option value="name_asc">ชื่อ-สกุล (ก → ฮ)</option>
+                        </select>
+                        <button onclick="exportFilteredCSV()" class="inline-flex items-center gap-2 bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-medium px-4 py-2 rounded-xl shadow-sm transition">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>ส่งออก CSV (Export CSV)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto max-h-[620px]">
+                    <table class="w-full text-left border-collapse whitespace-nowrap">
+                        <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-xs font-semibold text-slate-600 font-prompt">
+                            <tr>
+                                <th class="py-3 px-3 text-center">วิเคราะห์</th>
+                                <th class="py-3 px-3">วันที่</th>
+                                <th class="py-3 px-3">ชื่อ-สกุล</th>
+                                <th class="py-3 px-3">ตำแหน่ง</th>
+                                <th class="py-3 px-3">หน่วยงาน</th>
+                                <th class="py-3 px-3">กลุ่มงาน</th>
+                                <th class="py-3 px-3">ประเภทเวร</th>
+                                <th class="py-3 px-3">ประสบการณ์</th>
+                                <th class="py-3 px-3">รอบ</th>
+                                <th class="py-3 px-3">ผู้ประเมิน</th>
+                                <th class="py-3 px-3 text-center">คะแนนรวม</th>
+                                <th class="py-3 px-2 text-center">C1</th>
+                                <th class="py-3 px-2 text-center">C2</th>
+                                <th class="py-3 px-2 text-center">C3</th>
+                                <th class="py-3 px-2 text-center">C4</th>
+                                <th class="py-3 px-2 text-center">C5</th>
+                                <th class="py-3 px-2 text-center">C6</th>
+                                <th class="py-3 px-2 text-center">C7</th>
+                                <th class="py-3 px-2 text-center">C8</th>
+                                <th class="py-3 px-2 text-center">C9</th>
+                                <th class="py-3 px-2 text-center">C10</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Individual Radar Detail Modal -->
+    <div id="individualModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <!-- Background overlay -->
+            <div onclick="closeIndividualModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
+
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <!-- Modal Panel -->
+            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-3xl w-full border border-slate-200">
+                <div class="bg-[#0F172A] px-6 py-4 flex items-center justify-between text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2 bg-[#0D9488] rounded-xl">
+                            <i data-lucide="user-check" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold font-prompt" id="modal-person-name">ชื่อ-สกุล</h3>
+                            <p class="text-xs text-slate-300" id="modal-person-subtitle">รายละเอียดหน่วยงานและตำแหน่ง</p>
+                        </div>
+                    </div>
+                    <button onclick="closeIndividualModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-5">
+                    <!-- Metadata Grid -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 text-xs">
+                        <div>
+                            <span class="text-slate-500 block">ประเภทเวรตรวจการ</span>
+                            <strong id="modal-assignment" class="text-slate-800 text-sm">-</strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block">รอบการประเมิน</span>
+                            <strong id="modal-round" class="text-slate-800 text-sm">-</strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block">ผู้ประเมิน</span>
+                            <strong id="modal-evaluator" class="text-slate-800 text-sm">-</strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block">คะแนนสมรรถนะรวม</span>
+                            <strong id="modal-score" class="text-[#0D9488] text-lg font-prompt">-</strong>
+                        </div>
+                    </div>
+
+                    <!-- Radar Chart + C1-C10 Breakdown -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                        <div class="md:col-span-7">
+                            <div class="h-[290px] w-full relative">
+                                <canvas id="individualRadarChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="md:col-span-5 space-y-1.5">
+                            <h4 class="text-xs font-semibold text-slate-700 font-prompt mb-2">คะแนนรายด้านเทียบค่าเฉลี่ยรวม</h4>
+                            <div id="modal-c-list" class="space-y-1.5 text-xs max-h-[260px] overflow-y-auto pr-1">
+                                <!-- Injected dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex justify-end">
+                    <button onclick="closeIndividualModal()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium px-5 py-2 rounded-xl transition">
+                        ปิดหน้าต่าง
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-[#0F172A] text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-xs sm:text-sm border border-slate-700">
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toastMessage">ดำเนินการเรียบร้อยแล้ว</span>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <p>© 2569 กลุ่มภารกิจด้านการพยาบาล | ระบบวิเคราะห์ผลสมรรถนะเวรตรวจการพยาบาล</p>
+            <p>พัฒนาเพื่อการบริหารจัดการคุณภาพทางการพยาบาลและการพัฒนาศักยภาพบุคลากร</p>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. EMBEDDED RAW DATASET (COMPLETE & UNTRUNCATED)
+        // =========================================================================
+        const RAW_DATA = {"assessment":[{"DateStr":"2026-07-01","CleanName":"จิราภรณ์ สารมาศ","Position":"ชำนาญการ","Department":"20/9ศช","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":100,"C1":5,"C2":5,"C3":5,"C4":5,"C5":5,"C6":5,"C7":5,"C8":5,"C9":5,"C10":5},{"DateStr":"2026-07-04","CleanName":"จิตราภรณ์ กันทะสอน","Position":"ชำนาญการ","Department":"20/16 พิเศษ","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-04","CleanName":"เพียงพร กวมทรัพย์","Position":"ชำนาญการ","Department":"ห้องตรวจกุมารเวชกรรม","Ward":"กุมารเวชกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":100,"C1":5,"C2":5,"C3":5,"C4":5,"C5":5,"C6":5,"C7":5,"C8":5,"C9":5,"C10":5},{"DateStr":"2026-07-04","CleanName":"รุจิรางค์ จันทมาลา","Position":"ชำนาญการ","Department":"EKG","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-04","CleanName":"อรุณรัตน์ อุ่นใจ","Position":"ชำนาญการ","Department":"ศัลกรรมหญิงสามัญชั้น 9 ","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"อรุณรัตน์ อุ่นใจ","Score":82,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":5,"C9":4,"C10":5},{"DateStr":"2026-07-04","CleanName":"อรทัย ยินดี","Position":"ชำนาญการ","Department":"Geriatrc clinic","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการใหม่","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-04","CleanName":"ลัดดาภรณ์ เพ็งแจ่ม","Position":"ชำนาญการ","Department":"RCU","Ward":"ICU","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-04","CleanName":"ณวิญญา อินต๊ะยศ","Position":"ชำนาญการ","Department":"สูติกรรมหลังคลอดฯ","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"ณวิญญา อินต๊ะยศ","Score":72,"C1":4,"C2":4,"C3":3,"C4":3,"C5":4,"C6":4,"C7":4,"C8":4,"C9":3,"C10":4},{"DateStr":"2026-07-04","CleanName":"ภัทรวรรณ พรพระแก้ว","Position":"ชำนาญการ","Department":"หออภิบาลทารกแรกเกิด","Ward":"กุมารเวชกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-04","CleanName":"ณัฏฐพัชร์ ปิยะวัฒนสกุล","Position":"ชำนาญการ","Department":"หออภิบาลทารกแรกเกิด","Ward":"กุมารเวชกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-04","CleanName":"ณัตฐา ลาวัณบุตร","Position":"ชำนาญการ","Department":"ศัลยกรรมกระดูกหญิงสามัญ ชั้น 10","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-04","CleanName":"กรทิพย์ กาวีวน","Position":"ชำนาญการ","Department":"หน่วยมะเร็งและโรคเลือด","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-04","CleanName":"สถาพร สร้อยสุวรรณ","Position":"ชำนาญการ","Department":"พรีเมี่ยมชั้น3","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":70,"C1":4,"C2":3,"C3":3,"C4":3,"C5":4,"C6":3,"C7":4,"C8":5,"C9":4,"C10":3},{"DateStr":"2026-07-04","CleanName":"เจริญ ดวนใหญ่","Position":"ชำนาญการ","Department":"ผู้ป่วยนอกสูตินรีเวชกรรม","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-04","CleanName":"วันวิสาข์ จำปาแขก","Position":"ชำนาญการ","Department":"ไม่ระบุ","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ไม่ระบุ","EvaluatorType":"self","MentorName":"วันวิสาข์ จำปาแขก","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-04","CleanName":"วัชราภรณ์ ตันนติวงศ์วิโรจน์","Position":"ชำนาญการพิเศษ","Department":"อายุรกรรมพิเศษ20/15","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ไม่ระบุ","EvaluatorType":"self","MentorName":"วัชราภรณ์ ตันนติวงศ์วิโรจน์","Score":63,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":4,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-07-04","CleanName":"สายพิน เล่งซ้าย","Position":"ชำนาญการ","Department":"ศัลยกรรมพิเศษชั้น 10","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"สายพิน เล่งซ้าย","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-04","CleanName":"อุไรวัลย์ นิลขันธ์","Position":"ชำนาญการ","Department":"อายุรกรรมหญิงสามัญ 20/14","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-04","CleanName":"กมลลักษณ์ สิงขโรทัย","Position":"ชำนาญการ","Department":"ห้องตรวจประกันสุขภาพ","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-04","CleanName":"ปิยะมาศ ทะลิ","Position":"ชำนาญการ","Department":"20/13พิเศษ","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":73,"C1":4,"C2":3,"C3":4,"C4":4,"C5":4,"C6":4,"C7":3,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-07-05","CleanName":"จินตหรา ภิรมย์ชม","Position":"ชำนาญการ","Department":"นรีเวชกรรม ชั้น 17","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการใหม่","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":40,"C1":2,"C2":2,"C3":2,"C4":2,"C5":2,"C6":2,"C7":2,"C8":2,"C9":2,"C10":2},{"DateStr":"2026-07-05","CleanName":"ลักษมี จันโทรัตน์","Position":"ชำนาญการ","Department":"20/14 อญ.","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ไม่ระบุ","EvaluatorType":"self","MentorName":"","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-05","CleanName":"ศศิธร วงศ์กาศ","Position":"ชำนาญการ","Department":"อายุรกรรมชายสามัญชั้น11","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-05","CleanName":"เสมอ อ่ำเกิด","Position":"ชำนาญการ","Department":"ห้องตรวจพิเศษโรคหัวใจ","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":85,"C1":5,"C2":4,"C3":4,"C4":5,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-06","CleanName":"วรัมพร อติชาตนันท์","Position":"ชำนาญการ","Department":"ไม่ระบุ","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":66,"C1":3,"C2":3,"C3":4,"C4":4,"C5":4,"C6":3,"C7":3,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-07-06","CleanName":"อิสรา ปาอ้าย","Position":"ชำนาญการ","Department":" กุมารเวชกรรมชั้น 15","Ward":"กุมารเวชกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"อิสรา   ปาอ้าย","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-06","CleanName":"ณภัสร ไทยเก่า","Position":"ชำนาญการ","Department":"UMSC","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ไม่ระบุ","EvaluatorType":"self","MentorName":"","Score":85,"C1":4,"C2":4,"C3":4,"C4":5,"C5":4,"C6":4,"C7":4,"C8":5,"C9":4,"C10":5},{"DateStr":"2026-07-06","CleanName":"สุมลมาลย์ สิริจันทพันธุ์","Position":"ชำนาญการ","Department":"NICU","Ward":"กุมารเวชกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-06","CleanName":"อังศุมาลิน สานงาม","Position":"ชำนาญการ","Department":"หออภิบาลทารกแรกเกิด(NICU) ชั้น7","Ward":"กุมารเวชกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ไม่ระบุ","EvaluatorType":"self","MentorName":"","Score":78,"C1":3,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-06","CleanName":"กมลวรรณ ท่าทราย","Position":"ชำนาญการ","Department":"อายุรกรรมชายสามัญชั้น 11","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการใหม่","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":49,"C1":2,"C2":2,"C3":3,"C4":3,"C5":2,"C6":3,"C7":2,"C8":3,"C9":2,"C10":2},{"DateStr":"2026-07-06","CleanName":"อมรา มาลาวาลย์","Position":"ชำนาญการ","Department":"NICU","Ward":"กุมารเวชกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"อมรา มาลาวาลย์","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-06","CleanName":"วนิษา อินมา","Position":"ชำนาญการ","Department":"20/10 ศัลยกรรมกระดูกชายสามัญ","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการใหม่","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-07","CleanName":"สุภาวดี รักผล","Position":"ชำนาญการ","Department":"MICU","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"สุภาวดี รักผล","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-07","CleanName":"มัลลิกา ศรีชูเปี่ยม","Position":"ชำนาญการ","Department":"ห้องคลอด ชั้น 7","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการใหม่","Experience":"0–1 ปี","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"อิสรา ปาอ้าย","Score":40,"C1":2,"C2":2,"C3":2,"C4":2,"C5":2,"C6":2,"C7":2,"C8":2,"C9":2,"C10":2},{"DateStr":"2026-07-08","CleanName":"สุพัตรา เมฆอากาศ","Position":"ชำนาญการ","Department":"ห้องตรวจตาหูคอจมูก","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"สุพัตรา เมฆอากาศ","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-08","CleanName":"นางสาวกุสุมาลย์ วิบูลมงคล","Position":"ชำนาญการ","Department":"OPD EENT ","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-09","CleanName":"อลิษษา วิริยะโชติ","Position":"ชำนาญการ","Department":"อายุรกรรมชาย ชั้น 11 ","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ไม่ระบุ","EvaluatorType":"self","MentorName":"","Score":54,"C1":2,"C2":2,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-07-10","CleanName":"อิสรา ปาอ้าย","Position":"ชำนาญการ","Department":"กุมารเวชกรรมทั่วไป 20/15","Ward":"กุมารเวชกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"mentor","MentorName":"เพ็ญพรรณี เรขะรุจิ","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-10","CleanName":"สมหมาย ปักกาเวสูง","Position":"ชำนาญการ","Department":"กุมารเวชกรรมทั่วไป 20/15","Ward":"กุมารเวชกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"mentor","MentorName":"เพ็ญพรรณี เรขะรุจิ","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-10","CleanName":"เพ็ญพรรณี เรขะรุจิ","Position":"ชำนาญการ","Department":"กุมารเวชกรรมทั่วไป 20/15","Ward":"กุมารเวชกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"เพ็ญพรรณี เรขะรุจิ","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-11","CleanName":"อิงแก้ว เสาวพานต์","Position":"ชำนาญการ","Department":"20/10 พิเศษ","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"นางสาวปวรมนต์ ทัศนอนันชัย","Position":"ชำนาญการ","Department":"หน่วยปรึกษาสุขภาพและจิตวิทยา","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"พัชรินทร์ ใจยะ","Position":"ชำนาญการ","Department":".ems","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":70,"C1":3,"C2":3,"C3":4,"C4":4,"C5":4,"C6":3,"C7":3,"C8":3,"C9":4,"C10":3},{"DateStr":"2026-07-13","CleanName":"ชลิตา หลักรอด","Position":"ชำนาญการ","Department":"20/10ศกญ","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการใหม่","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"ผกามาศ วัฒนาบรรจงสุข","Position":"ชำนาญการ","Department":"หอผู้ป่วยนรีเวชกรรม20/17","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":77,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":3,"C7":3,"C8":5,"C9":4,"C10":4},{"DateStr":"2026-07-13","CleanName":"ปิยนันท์ นาสะอ้าน","Position":"ชำนาญการ","Department":"ห้องผ่าตัดชั้น5","Ward":"OR","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"ณัฐพร หิรัญชัย","Position":"ชำนาญการ","Department":"EMS","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการใหม่","Experience":">5–10 ปี","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":73,"C1":3,"C2":4,"C3":4,"C4":4,"C5":4,"C6":3,"C7":3,"C8":5,"C9":3,"C10":4},{"DateStr":"2026-07-13","CleanName":"ดวงดาว บานไม่รู้โรย","Position":"ชำนาญการ","Department":"หน่วยโรคมะเร็งและโรคเลืด","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">3–5 ปี","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":4,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":2,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"สุปรียา ดียิ่ง","Position":"ชำนาญการ","Department":"อายุรกรรมพิเศษ20/14","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"ลัคนา ทองมานะเสถียร","Position":"ชำนาญการพิเศษ","Department":"หน่วยผู้ป่วยนอกสูตินรีเวชกรรม","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":75,"C1":3,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":3,"C9":3,"C10":4},{"DateStr":"2026-07-13","CleanName":"น.ส.จีรนันท์ เนินสุด","Position":"ชำนาญการ","Department":"ศัลยกรรมสามัญชาย 20/9","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":56,"C1":3,"C2":2,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-07-13","CleanName":"ศุจินันท์ กาศลังกา","Position":"ชำนาญการ","Department":"ศัลยกรรมพิเศษชั้น16","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"ศุจินันท์ กาศลังกา","Score":66,"C1":4,"C2":4,"C3":3,"C4":3,"C5":4,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"เบญจวรรณ เตชะศิรินุกูล","Position":"ชำนาญการ","Department":"ไตเทียม","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":69,"C1":4,"C2":3,"C3":4,"C4":3,"C5":4,"C6":4,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"วรฤทัย อ่อนเถื่อน","Position":"ชำนาญการ","Department":"ไม่ระบุ","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"6 เดือน","EvaluatorType":"self","MentorName":"","Score":80,"C1":4,"C2":3,"C3":4,"C4":4,"C5":4,"C6":4,"C7":5,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-13","CleanName":"สุมาลี. ลีจ้แย","Position":"ชำนาญการพิเศษ","Department":"วิสัญญี","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"สุมาลี ลีจ้อย","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"ขจีรัตน์ เจริญวัย","Position":"ชำนาญการ","Department":"วิสัญญี","Ward":"กุมารเวชกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"สุชาดา ตรีสิงหวงศ์","Position":"ชำนาญการพิเศษ","Department":"วิสัญญี","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":79,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":3},{"DateStr":"2026-07-13","CleanName":"คณิตรา วัธนวาทิน","Position":"ชำนาญการ","Department":"วิสัญญี","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":58,"C1":2,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"จุฬารัตน์ อุตสาห์","Position":"ชำนาญการ","Department":"ANC","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการใหม่","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"-","Score":69,"C1":3,"C2":3,"C3":4,"C4":4,"C5":4,"C6":3,"C7":3,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"พิมลรัตน์ คำแก้ว","Position":"ชำนาญการ","Department":"ศัลยกรรมพิเศษ 20/9","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-07-13","CleanName":"ณัฐกานต์ จิระกรานนท์","Position":"ชำนาญการ","Department":"OPD orthi","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":52,"C1":3,"C2":2,"C3":2,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":2,"C10":2},{"DateStr":"2026-07-13","CleanName":"ศุภมาศ ประดงจงเนตร","Position":"ชำนาญการ","Department":"ห้องตรวจศัลยกรรม","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":56,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":2,"C7":3,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-07-13","CleanName":"พรศิกานต์ อมฤต","Position":"ชำนาญการ","Department":"อายุรกรรมหญิงสามัญ 20/15","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":73,"C1":3,"C2":3,"C3":4,"C4":4,"C5":4,"C6":4,"C7":3,"C8":4,"C9":4,"C10":3},{"DateStr":"2026-07-13","CleanName":"ศิริรัตน์ ศิริสม","Position":"ชำนาญการ","Department":"ศูนย์มะเร็งและโรคเลือด","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":67,"C1":3,"C2":3,"C3":3,"C4":4,"C5":4,"C6":3,"C7":3,"C8":4,"C9":3,"C10":4},{"DateStr":"2026-07-13","CleanName":"ปิยะมาศ คำชวนชื่น","Position":"ชำนาญการ","Department":"อายุรกรรมพิเศษ20/15","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"ปิยะมาศ คำชวนชื่น","Score":74,"C1":4,"C2":4,"C3":3,"C4":4,"C5":4,"C6":4,"C7":3,"C8":5,"C9":3,"C10":4},{"DateStr":"2026-07-13","CleanName":"รัตติยา โตทินา","Position":"ชำนาญการ","Department":"ARI","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":67,"C1":3,"C2":3,"C3":3,"C4":3,"C5":4,"C6":4,"C7":4,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"สาลินีย์ นิพลรัมย์","Position":"ชำนาญการ","Department":"Ccu","Ward":"ICU","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":54,"C1":2,"C2":2,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-07-13","CleanName":"สนายุ ปัญญานะ","Position":"ชำนาญการ","Department":"20/11 หอผู้ป่วยเคมีบำบัด","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":64,"C1":3,"C2":3,"C3":3,"C4":4,"C5":3,"C6":3,"C7":3,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-06-24","CleanName":"น.ส สรินดา กลั่นฤทธิ์","Position":"ชำนาญการ","Department":"ห้องคลอด","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการใหม่","Experience":">5–10 ปี","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"นาง อณัญญา จางจันทร์","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-13","CleanName":"สิรินดา กลั่นฤทธิ์","Position":"ชำนาญการ","Department":"ห้องคลอด","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการใหม่","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":56,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":2,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-07-13","CleanName":"พัชรากร ศรีอาจ","Position":"ชำนาญการพิเศษ","Department":"วิสัญญี","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":83,"C1":4,"C2":4,"C3":4,"C4":4,"C5":5,"C6":4,"C7":4,"C8":5,"C9":4,"C10":4},{"DateStr":"2026-07-14","CleanName":"ภาณุมาศ มณีวรรณ์","Position":"ชำนาญการ","Department":"RCU","Ward":"ICU","AssignmentType":"เวรตรวจการใหม่","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-14","CleanName":"อุไรพร อินทนิล","Position":"ชำนาญการ","Department":"Opdพรีเมี่ยม","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"อุไรพร อินทนิล","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-14","CleanName":"นางสาวภัทรวรรณ รอดภัย","Position":"ชำนาญการ","Department":"20/8 ศช","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการใหม่","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-07-14","CleanName":"เพ็ญประภา ยุทธศรี","Position":"ชำนาญการ","Department":"หอผู้ป่วยหนักศัลยกรรม ชั้น 6","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"เพ็ญประภา ยุทธศรี","Score":52,"C1":3,"C2":2,"C3":3,"C4":3,"C5":3,"C6":2,"C7":2,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-07-15","CleanName":"พราวนภา ภู่รัตนากรกุล","Position":"ชำนาญการ","Department":"Or","Ward":"OR","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":44,"C1":2,"C2":2,"C3":2,"C4":3,"C5":2,"C6":2,"C7":2,"C8":3,"C9":2,"C10":2},{"DateStr":"2026-07-15","CleanName":"อุไรพร อินทนิล","Position":"ชำนาญการ","Department":"opd premium","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"อุไรพร อินทนิล","Score":65,"C1":4,"C2":3,"C3":3,"C4":3,"C5":4,"C6":3,"C7":3,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-07-17","CleanName":"เนตรดาว หนูจิ๋ว","Position":"ชำนาญการ","Department":"20/16พ","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":62,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":4,"C9":3,"C10":4},{"DateStr":"2026-08-03","CleanName":"อาจารีย์ รัตนะโสภา","Position":"ชำนาญการ","Department":"Ekg","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"อาจารีย์ รัตนะโสภา","Score":61,"C1":3,"C2":3,"C3":4,"C4":3,"C5":3,"C6":3,"C7":3,"C8":4,"C9":2,"C10":2},{"DateStr":"2026-08-03","CleanName":"นันทิยา ภัทรโพธา","Position":"ชำนาญการ","Department":"อายุรกรรมพิเศษชั้น 14","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":84,"C1":4,"C2":4,"C3":5,"C4":4,"C5":4,"C6":4,"C7":4,"C8":5,"C9":4,"C10":4},{"DateStr":"2026-08-03","CleanName":"ปิ่นนภา จิตรีฉาย","Position":"ชำนาญการ","Department":"ห้องผ่าตัดเล็กและห้องตรวจศัลยกรรม ","Ward":"OR","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-08-03","CleanName":"สงวน สดใส","Position":"ชำนาญการ","Department":"กลุ่มงานประกันสุขภาพ","Ward":"ไม่ระบุ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":66,"C1":4,"C2":3,"C3":4,"C4":3,"C5":3,"C6":3,"C7":3,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"เกษราภรณ์ ลีนะกุล","Position":"ชำนาญการ","Department":"ห้องผ่าตัด","Ward":"OR","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"เกษราภรณ์ ลีนะกุล","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"สายน้ำผึ้ง แสนโคตร","Position":"ชำนาญการ","Department":"ห้องตรวจศัลยกรรมกระดูก","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"สุดารัตน์ เวชกามา","Position":"ชำนาญการ","Department":"วิสัญญี","Ward":"OR","AssignmentType":"เวรตรวจการสำรอง","Experience":">5–10 ปี","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"สุชาดา จันทร์วิเมลือง","Position":"ชำนาญการพิเศษ","Department":"วิสัญญีชั้น5","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"สุชาดา จันทร์วิเมลือง","Score":78,"C1":4,"C2":4,"C3":3,"C4":4,"C5":4,"C6":4,"C7":4,"C8":5,"C9":4,"C10":4},{"DateStr":"2026-08-03","CleanName":"วิระญา กิจรัตน์","Position":"ชำนาญการ","Department":"ศัลยกรรมชายสามัญชั้น9","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":58,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-08-03","CleanName":"พีรนุช เอกรักษา","Position":"ชำนาญการ","Department":"ศัลยกรรมพิเศษ ชั้น 9","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"พีรนุช เอกรักษา","Score":61,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"น ส โศภิสรา คำศรีแก้ว","Position":"ชำนาญการ","Department":"ห้องตรวจศัลยกรรมกระดูกชั้น1","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":63,"C1":3,"C2":3,"C3":4,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"ศศินาถ ศรีโคตร","Position":"ชำนาญการพิเศษ","Department":"วิสัญญี","Ward":"OR","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":63,"C1":3,"C2":3,"C3":3,"C4":3,"C5":4,"C6":3,"C7":3,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"ราตรี เสนาวงค์","Position":"ชำนาญการ","Department":"วิสัญญี","Ward":"OR","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":61,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"ปาหนัน หวนไธสง","Position":"ชำนาญการ","Department":"รีเฟอร์","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"แววตา เปรมจิตร","Position":"ชำนาญการ","Department":"รีเฟอร์","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"อมรพรรณ สบบง","Position":"ชำนาญการ","Department":"16 เลสิก","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":53,"C1":2,"C2":3,"C3":2,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-08-03","CleanName":"สุมาลี ลีจ้อย","Position":"ชำนาญการพิเศษ","Department":"วิสัญญี","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"สุมาลี ลีจ้อย","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"อณัญญา จางจันทร์","Position":"ชำนาญการ","Department":"พิเศษ 20/10","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"อมรพรรณ สบบง","Position":"ชำนาญการ","Department":"16เลสิก","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"บุษราภร โคตรหานาม","Position":"ชำนาญการ","Department":"RCU","Ward":"ICU","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":82,"C1":4,"C2":4,"C3":4,"C4":4,"C5":5,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-08-03","CleanName":"อมรรัตน์ ศรีสุข","Position":"ชำนาญการ","Department":"ศูนย์ส่องกล้อง","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"อมรรัตน์ ศรีสุข","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"จินตนา บุตรดา","Position":"ชำนาญการ","Department":"หอผู้ป่วยหนักศัลยกรรม","Ward":"ICU","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"จินตนา บุตรดา","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"บัวขาว ตั้งจิตรตรง","Position":"ชำนาญการพิเศษ","Department":"วืสัญญีวิทยา","Ward":"OR","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"กนกวรรณ เจริญสุข","Position":"ชำนาญการ","Department":"20/15อญ","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":72,"C1":3,"C2":3,"C3":4,"C4":4,"C5":4,"C6":3,"C7":4,"C8":4,"C9":3,"C10":4},{"DateStr":"2026-08-03","CleanName":"วัชรินทร พรสิทธิสุวรรณ","Position":"ชำนาญการพิเศษ","Department":"ศัลยกรรมหญิงสามัญ 20|9","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":94,"C1":4,"C2":4,"C3":5,"C4":5,"C5":5,"C6":5,"C7":4,"C8":5,"C9":5,"C10":5},{"DateStr":"2026-08-03","CleanName":"จิรชยา นิลคง","Position":"ชำนาญการ","Department":"ศูนย์ส่องกล้อง","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"ขวัญเรือน วิลัย","Position":"ชำนาญการ","Department":"ห้องคลอดชั้น7","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":68,"C1":3,"C2":3,"C3":3,"C4":4,"C5":4,"C6":3,"C7":4,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"เกตน์ชญานี แว่นแก้ว","Position":"ชำนาญการ","Department":"CCU","Ward":"ICU","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"เกตน์ชญานี แว่นแก้ว","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-08-03","CleanName":"ประภัสสร โกฏโสม","Position":"ชำนาญการ","Department":"ห้องคลอด","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"ประภัสสร โกฏโสม","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"ปนัฐดา ชาติสุวรรณ","Position":"ชำนาญการ","Department":"ศูนย์ส่องกล้อง","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-03","CleanName":"พนิตตา นาคเอี่ยม","Position":"ชำนาญการ","Department":"อายุรกรรมชายสามัญชั้น 14","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":85,"C1":4,"C2":4,"C3":5,"C4":4,"C5":5,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-08-03","CleanName":"ธนัชพร ทองอยู่","Position":"ชำนาญการ","Department":"สูติ นรีเวชกรรม","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการใหม่","Experience":"0–1 ปี","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"ธนัชพร ทองอยู่","Score":41,"C1":2,"C2":2,"C3":2,"C4":2,"C5":2,"C6":2,"C7":2,"C8":3,"C9":2,"C10":2},{"DateStr":"2026-08-04","CleanName":"กันตนา ต้ังมนัสตรง","Position":"ชำนาญการ","Department":"ไตเทียม","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"กันตนา ต้ังมนัสตรง","Score":63,"C1":3,"C2":4,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-08-04","CleanName":"สำอางค์ เรียงเงิน","Position":"ชำนาญการ","Department":"ไตเทียม","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":63,"C1":3,"C2":3,"C3":3,"C4":4,"C5":4,"C6":3,"C7":3,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-08-04","CleanName":"มลทิวา พันใจ","Position":"ชำนาญการ","Department":"ไตเทียม","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":65,"C1":3,"C2":3,"C3":3,"C4":4,"C5":4,"C6":3,"C7":4,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-08-05","CleanName":"นุสรา หาญพิศุทธิ์","Position":"ชำนาญการ","Department":"11พิเศษ เคมีบำบัด","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"-","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-07","CleanName":"น.ส.สายพิน เล่งซ้าย","Position":"ชำนาญการ","Department":"ศัลยกรรมพิเศษ ชั้น10","Ward":"ศัลยกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":64,"C1":3,"C2":3,"C3":3,"C4":4,"C5":3,"C6":3,"C7":3,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-08-10","CleanName":"ไพลิน พิชัยณรงค์","Position":"ชำนาญการ","Department":"MICU","Ward":"ICU","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":82,"C1":5,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-08-11","CleanName":"มณีวรรณ สมอออน","Position":"ชำนาญการ","Department":"MICU","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการใหม่","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"มณีวรรณ สมอออน","Score":58,"C1":2,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-19","CleanName":"ฐิติรัตน์ ดีอินทร์","Position":"ชำนาญการ","Department":"ห้องตรวจศัลยกรรมกระดูก","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":66,"C1":4,"C2":4,"C3":3,"C4":3,"C5":4,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-19","CleanName":"เพลงภสรว์ ธนาเกียรติฐากร","Position":"ชำนาญการ","Department":"ไม่ระบุ","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">1–3 ปี","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-19","CleanName":"นางเพลงภสรว์ ธนาเกียรติฐากร","Position":"ชำนาญการ","Department":"คลินิกเบาหวาน อายุรกรรม","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-08-19","CleanName":"กัญญภา รังษี","Position":"ชำนาญการ","Department":"ห้องคลอด","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"กัญญภา รังษี","Score":65,"C1":3,"C2":2,"C3":5,"C4":4,"C5":3,"C6":3,"C7":3,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-08-19","CleanName":"ณิชชารีย์ พิริยจรัสชัย","Position":"ชำนาญการ","Department":"ศูนย์พัฒนาคุณภาพ","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":69,"C1":4,"C2":3,"C3":3,"C4":3,"C5":4,"C6":4,"C7":4,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-09-02","CleanName":"นางประภาศรี ธนาคุณ","Position":"ชำนาญการ","Department":"ห้องคลอด","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":60,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-09-02","CleanName":"เพ็ญแข ศรีพานิช","Position":"ชำนาญการ","Department":"ER","Ward":"ER","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"เพ็ญแข ศรีพานิช","Score":68,"C1":3,"C2":3,"C3":3,"C4":3,"C5":4,"C6":4,"C7":3,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-09-02","CleanName":"นัชชา กุลสิริอิทธิกร","Position":"ชำนาญการ","Department":"ศัลยกรรมกระดูกพิเศษ ชั้น 10 ","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":73,"C1":3,"C2":3,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":3,"C9":3,"C10":4},{"DateStr":"2026-09-02","CleanName":"นางณิชมล พลรักษา","Position":"ชำนาญการ","Department":"คลินิกสุขภาพจิต (อายุรกรรม)","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-09-02","CleanName":"ขนิษฐา สถิรยุทธนา","Position":"ชำนาญการ","Department":"หนักศัลยกรรมชั้น6","Ward":"ICU","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":67,"C1":4,"C2":4,"C3":3,"C4":4,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3},{"DateStr":"2026-09-02","CleanName":"สุพิศ. ศรจอน","Position":"ชำนาญการ","Department":"ห้องคลอด","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"สุพิศ ศรจอน","Score":80,"C1":4,"C2":4,"C3":4,"C4":4,"C5":4,"C6":4,"C7":4,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-09-03","CleanName":"สุชีรา อุส่าห์ดี","Position":"ชำนาญการ","Department":"อายุรกรรมพิเศษ ชั้น 15","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"","Score":65,"C1":4,"C2":4,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":4,"C9":3,"C10":3},{"DateStr":"2026-09-03","CleanName":"พิมพ์ญาดา","Position":"ชำนาญการ","Department":"cssd ","Ward":"สูติกรรม","AssignmentType":"เวรตรวจการใหม่","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"- ","Score":72,"C1":3,"C2":4,"C3":3,"C4":4,"C5":4,"C6":4,"C7":3,"C8":5,"C9":3,"C10":4},{"DateStr":"2026-09-03","CleanName":"กันยารัตน์ ริมใหม่","Position":"ชำนาญการ","Department":"อายุรกรรมพิเศษ20/14","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"กันยารัตน์ ริมใหม่","Score":89,"C1":4,"C2":4,"C3":4,"C4":5,"C5":5,"C6":5,"C7":5,"C8":4,"C9":4,"C10":4},{"DateStr":"2026-09-06","CleanName":"สดุดี แสนทวีสุข","Position":"ชำนาญการ","Department":"20/11 หอผู้ป่วยเคมีบำบัด","Ward":"อายุรกรรม","AssignmentType":"เวรตรวจการประจำ","Experience":">10 ปีขึ้นไป","Round":"ครั้งแรก","EvaluatorType":"self","MentorName":"","Score":58,"C1":3,"C2":3,"C3":3,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":2,"C10":3},{"DateStr":"2026-09-07","CleanName":"ปราวรัตน์ สุทธพจนารักษ์","Position":"ชำนาญการ","Department":"ประกันชีวิต","Ward":"อื่น ๆ","AssignmentType":"เวรตรวจการสำรอง","Experience":">10 ปีขึ้นไป","Round":"ประจำปี","EvaluatorType":"self","MentorName":"ปราวรัตน์ สุทธพจนารักษ์","Score":67,"C1":4,"C2":4,"C3":4,"C4":3,"C5":3,"C6":3,"C7":3,"C8":3,"C9":3,"C10":3}],"quiz":[{"DateStr":"2026-07-01","CleanName":"จิราภรณ์ สารมาศ","Department":"20/9ศช · ศัลยกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"จิตราภรณ์ กันทะสอน","Department":"20/16 พิเศษ · ศัลยกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"เพียงพร กวมทรัพย์","Department":"ห้องตรวจกุมารเวชกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"เพียงพร กวมทรัพย์","Department":"ห้องตรวจกุมารเวชกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"รุจิรางค์ จันทมาลา","Department":"EKG","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-07-04","CleanName":"อรทัย ยินดี","Department":"Opd med","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"อรทัย ยินดี","Department":"Opd med","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"อรุณรัตน์ อุ่นใจ","Department":"ศัลกรรมหญิงสามัญชั้น 9 · ศัลยกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"อรุณรัตน์ อุ่นใจ","Department":"ศัลกรรมหญิงสามัญชั้น 9 · ศัลยกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"ลัดดาภรณ์ เพ็งแจ่ม","Department":"RCU","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"ณวิญญา อินต๊ะยศ","Department":"สูติกรรมหลังคลอดฯ · สูติกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"ภัทรวรรณ พรพระแก้ว","Department":"หออภิบาลทารกแรกเกิด","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"ณัตฐา ลาวัณบุตร","Department":"ศัลยกรรมกระดูกหญิงสามัญชั้น 10 · ศัลยกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"กรทิพย์ กาวีวน","Department":"หน่วยมะเร็งและโรคเลือด","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"สถาพร สร้อยสุวรรณ","Department":"พรีเมี่ยมชั้น3 · อื่น ๆ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"วันวิสาข์ จำปาแขก","Department":"สูติกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"สายพิน เล่งซ้าย","Department":"20/10 พิเศษ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"อุไรวัลย์ นิลขันธ์","Department":"อายุรกรรมหญิงสามัญ 20/14 · อายุรกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"กมลลักษณ์ สิงขโรทัย","Department":"ห้องตรวจประกันสุขภาพ · อื่น ๆ","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"กมลลักษณ์ สิงขโรทัย","Department":"ห้องตรวจประกันสุขภาพ · อื่น ๆ","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-07-04","CleanName":"ปิยะมาศ ทะลิ","Department":"20/13พิเศษ · สูติกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-05","CleanName":"จินตหรา ภิรมย์ชม","Department":"นรีเวชกรรม ชั้น 17","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-05","CleanName":"ลักษมี จันโทรัตน์","Department":"20/14 อญ.","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-05","CleanName":"ศศิธร วงศ์กาศ","Department":"อายุรกรรมชายสามัญชั้น11 · อายุรกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-05","CleanName":"เสมอ อ่ำเกิด","Department":"ห้องตรวจพิเศษโรคหัวใจ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-05","CleanName":"เสมอ อ่ำเกิด","Department":"ห้องตรวจพิเศษโรคหัวใจ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-05","CleanName":"เสมอ อ่ำเกิด","Department":"ห้องตรวจพิเศษโรคหัวใจ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-05","CleanName":"เสมอ อ่ำเกิด","Department":"ห้องตรวจพิเศษโรคหัวใจ · อายุรกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-07-06","CleanName":"วรัมพร อติชาตนันท์","Department":"20/9พิเศษ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-06","CleanName":"อิสรา ปาอ้าย","Department":"กุมารเวชกรรมทั่วไป 20/15","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-06","CleanName":"ณภัสร ไทยเก่า","Department":"UMSC · อื่น ๆ","Round":"ครั้งแรก","Score":38,"Percentage":95},{"DateStr":"2026-07-06","CleanName":"ณภัสร ไทยเก่า","Department":"UMSC · อื่น ๆ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-06","CleanName":"สุมลมาลย์ สิริจันทพันธุ์","Department":"NICU","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-06","CleanName":"สุมลมาลย์ สิริจันทพันธุ์","Department":"NICU","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-06","CleanName":"อังศุมาลิน สานงาม","Department":"หออภิบาลทารกแรกเกิด(NICU) ชั้น7 · กุมารเวชกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-06","CleanName":"อังศุมาลิน สานงาม","Department":"หออภิบาลทารกแรกเกิด(NICU) ชั้น7 · กุมารเวชกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-06","CleanName":"อังศุมาลิน สานงาม","Department":"หออภิบาลทารกแรกเกิด(NICU) ชั้น7 · กุมารเวชกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-06","CleanName":"กมลวรรณ ท่าทราย","Department":"อายุรกรรมชายสามัญชั้น 11 · อายุรกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-06","CleanName":"อมรา มาลาวาลย์","Department":"NICU","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-06","CleanName":"อลิษษา วิริยะโชติ","Department":"อายุรกรรมชาย 20/11 ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-07","CleanName":"สุภาวดี รักผล","Department":"MICU · อายุรกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-07-07","CleanName":"สุภาวดี รักผล","Department":"MICU · อายุรกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-07-07","CleanName":"มัลลิกา ศรีชูเปี่ยม","Department":"ห้องคลอด ชั้น 7 · สูติกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-08","CleanName":"นางสาวกุสุมาลย์ วิบูลมงคล","Department":"OPD EENT ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-10","CleanName":"เพ็ญพรรณี เรขะรุจิ","Department":"กุมารเวชกรรมทั่วไป 20/15","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-11","CleanName":"อิงแก้ว เสาวพานต์","Department":"20/10 พิเศษ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-11","CleanName":"อิงแก้ว เสาวพานต์","Department":"20/10 พิเศษ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-11","CleanName":"พนิตตา นาคเอี่ยม","Department":"อายุรกรรมชายสามัญชั้น14 · อายุรกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"สมหมาย ปักกาเวสูง","Department":"กุมารเวชกรรมทั่วไป20/15","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"นาง อณัญญา จางจันทร์","Department":"20/10 พิเศษ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"นาง อณัญญา จางจันทร์","Department":"20/10 พิเศษ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"พัชรินทร์ ใจยะ","Department":".ems · อื่น ๆ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"ดวงดาว บานไม่รู้โรย","Department":"หน่วยโรคมะเร็งและโรคเลือด","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"ปนัฐดา ชาติสุวรรณ","Department":"ศูนย์ส่องกล้อง","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"ปนัฐดา ชาติสุวรรณ","Department":"ศูนย์ส่องกล้อง","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"ชลิตา หลักรอด","Department":"ไม่ระบุ","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-07-13","CleanName":"ผกามาศ วัฒนาบรรจงสุข","Department":"หอผู้ป่วยนรีเวชกรรม20/17","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"ชลิตา หลักรอด","Department":"ไม่ระบุ","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-07-13","CleanName":"สุปรียา ดียิ่ง","Department":"อายุรกรรมพิเศษ20/14","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"สุปรียา ดียิ่ง","Department":"อายุรกรรมพิเศษ20/14","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"ปิยนันท์ นาสะอ้าน","Department":"ไม่ระบุ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"นางสาวปวรมนต์ ทัศนอนันชัย","Department":"หน่วยปรึกษาสุขภาพและจิตวิทยา · อายุรกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"ขนิษฐา สถิรยุทธนา","Department":"SICU ","Round":"ครั้งแรก","Score":37,"Percentage":93},{"DateStr":"2026-07-13","CleanName":"ศุจินันท์ กาศลังกา","Department":"ศัลยกรรมพิเศษชั้น16","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"วรฤทัย อ่อนเถื่อน","Department":"ห้องผ่าตัดเล็กและห้องตรวจศัลยกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"ลัคนา ทองมานะเสถียร","Department":"หน่วยผู้ป่วยนอกสูตินรีเวชกรรม · สูติกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"คณิตรา วัธนวาทิน","Department":"วิสัญญี","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"คณิตรา วัธนวาทิน","Department":"วิสัญญี","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"ขจีรัตน์ เจริญวัย","Department":"วิสัญญี · กุมารเวชกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"ขจีรัตน์ เจริญวัย","Department":"วิสัญญี · กุมารเวชกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"สุมาลี ลีจ้อย","Department":"วิสัญญี","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"สุชาดา ตรีสิงหวงศ์","Department":"วิสัญญี","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"ณัฐกานต์ จิระกรานนท์","Department":"OPD ortho","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"นางสาวฐิติรัตน์ ดีอินทร์","Department":"OPD กระดูก · อื่น ๆ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"พรศิกานต์ อมฤต","Department":"อายุรกรรมหญิงสามัญ 20/15","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-07-13","CleanName":"ปิยะมาศ คำชวนชื่น","Department":"อายุรกรรมพิเศษ20/15","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"ศิริรัตน์ ศิริสม","Department":"ศูนย์มะเร็งและโรคเลือด","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-07-13","CleanName":"รัตติยา โตทินา","Department":"หน่วยปรึกษา","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"รัตติยา โตทินา","Department":"หน่วยปรึกษา","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"พิริยา พงษ์สอิ้ง","Department":"Ccu","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"สาลินีย์ นิพลรัมย์","Department":"Ccu","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"สาลินีย์ นิพลรัมย์","Department":"Ccu","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"สนายุ ปัญญานะ","Department":"20/11หอผู้ป่วยเคมีบำบัด","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"สิรินดา กลั่นฤทธิ์","Department":"ห้องคลอด · สูติกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-13","CleanName":"พัชรากร ศรีอาจ","Department":"วิสัญญี","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-14","CleanName":"ภาณุมาศ มณีวรรณ์","Department":"RCU · ICU","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-14","CleanName":"เบญจวรรณ เตชะศิรินุกูล","Department":"ไตเทียม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-14","CleanName":"เบญจวรรณ เตชะศิรินุกูล","Department":"ไตเทียม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-14","CleanName":"นางสาวภัทรวรรณ รอดภัย","Department":"20/8 ศช · ศัลยกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-14","CleanName":"เพ็ญประภา ยุทธศรี","Department":"หอผู้ป่วยหนักศัลยกรรม ชั้น 6","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-15","CleanName":"พราวนภา ภู่รัตนากรกุล","Department":"Or · OR","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-07-15","CleanName":"อุไรพร อินทนิล","Department":"opd premium","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-17","CleanName":"เนตรดาว หนูจิ๋ว","Department":"20/16พ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-07-17","CleanName":"เนตรดาว หนูจิ๋ว","Department":"20/16พ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"ปิ่นนภา จิตรีฉาย","Department":"ห้องผ่าตัดเล็กและห้องตรวจศัลยกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"นันทิยา ภัทรโพธา","Department":"อายุรกรรมพิเศษชั้น 14 · อายุรกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"ปิ่นนภา จิตรีฉาย","Department":"ห้องผ่าตัดเล็กและห้องตรวจศัลยกรรม","Round":"ครั้งแรก","Score":9,"Percentage":23},{"DateStr":"2026-08-03","CleanName":"สงวน สดใส","Department":"กลุ่มงานประกันสุขภาพ","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"อาจารีย์ รัตนะโสภา","Department":"Ekg","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"สายน้ำผึ้ง แสนโคตร","Department":"ห้องตรวจศัลยกรรมกระดูก","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"เกษราภรณ์ ลีนะกุล","Department":"ห้องผ่าตัด","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"สุดารัตน์","Department":"เวชกามท","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"สุดารัตน์","Department":"เวชกามท","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"บัวขาว ตั้งจิตรตรง","Department":"วิสัญญี","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"นางสาวฐิติรัตน์ ดีอินทร์","Department":"OPD กระดูก · อื่น ๆ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"พีรนุช เอกรักษา","Department":"ศัลยกรรมพิเศษชั้น 9","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"อมรพรรณ สบบง","Department":"ศูนย์เลสิก","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-08-03","CleanName":"อมรพรรณ สบบง","Department":"ศูนย์เลสิก","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-08-03","CleanName":"น.ส โศภิสรา คำศรีแก้ว","Department":"ห้องตรวจศัลยกรรมกระดูกชั้น 1","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"ปาหนัน หวนไธสง","Department":"รีเฟอร์","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-08-03","CleanName":"ปาหนัน หวนไธสง","Department":"รีเฟอร์","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-08-03","CleanName":"อณัญญา จางจันทร์","Department":"พิเศษ 20/10","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"ขนิษฐา สถิรยุทธนา","Department":"SICU ","Round":"ครั้งแรก","Score":38,"Percentage":95},{"DateStr":"2026-08-03","CleanName":"แววตา เปรมจิตร","Department":"ไม่ระบุ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"สิรินดา กลั่นฤทธิ์","Department":"LR · สูติกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"อมรรัตน์ ศรีสุข","Department":"ศูนย์ส่องกล้อง · ศัลยกรรม","Round":"ครั้งแรก","Score":38,"Percentage":95},{"DateStr":"2026-08-03","CleanName":"อณัญญา จางจันทร์","Department":"พิเศษ 20/10","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"บัวขาว ตั้งจิตรตรง","Department":"วิสัญญี","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"บัวขาว ตั้งจิตรตรง","Department":"วิสัญญี","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"กนกวรรณ เจริญสุข","Department":"20/15อญ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"กนกวรรณ เจริญสุข","Department":"20/15อญ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"วัชรินทร พรสิทธิสุวรรณ","Department":"ศัลยกรรมหญิงสามัญ 20|9 · ศัลยกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"จิรชยา นิลคง","Department":"ศูนย์ส่องกล้อง · ศัลยกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"จิรชยา นิลคง","Department":"ศูนย์ส่องกล้อง · ศัลยกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"ขวัญเรือน วิลัย","Department":"ห้องคลอดชั้น7 · สูติกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"ขวัญเรือน วิลัย","Department":"ห้องคลอดชั้น7 · สูติกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"เกตน์ชญานี แว่นแก้ว","Department":"CCU · ICU","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"ประภัสสร โกฏโสม","Department":"ห้องคลอด","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"อณัญญา จางจันทร์","Department":"ศัลยกรรมพิเศษ 10","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-08-03","CleanName":"บุษราภร โคตรหานาม","Department":"RCU","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"อณัญญา จางจันทร์","Department":"ศัลยกรรมพิเศษ 10","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"ราตรี เสนาวงค์","Department":"วิสัญญี","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-08-03","CleanName":"ธนัชพร ทองอยู่","Department":"สูติ นรีเวชกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"ธนัชพร ทองอยู่","Department":"สูติ นรีเวชกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"ธนัชพร ทองอยู่","Department":"สูติ นรีเวชกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"วิระญา กิจรัตน์","Department":"ศัลยกรรมชายสามัญชั้น9","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-03","CleanName":"จินตหรา ภิรมย์ชม","Department":"นรีเวชกรรม 20/17 · สูติกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-08-04","CleanName":"ขนิษฐา สถิรยุทธนา","Department":"SICU · ICU","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-04","CleanName":"ขนิษฐา สถิรยุทธนา","Department":"SICU · ICU","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-04","CleanName":"ขนิษฐา สถิรยุทธนา","Department":"SICU · ICU","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-04","CleanName":"ประภาศรี ธนาคุณ","Department":"ห้องคลอด · สูติกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-08-04","CleanName":"สำอางค์ เรียงเงิน","Department":"ไตเทียม · อายุรกรรม","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-08-04","CleanName":"มลทิวา พันใจ","Department":"ไตเทียม · อายุรกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-04","CleanName":"กันตนา ต้ังมนัสตรง","Department":"ไตเทียม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-04","CleanName":"พัชรากร ศรีอาจ","Department":"วิสัญญี · อื่น ๆ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-05","CleanName":"นุสรา หาญพิศุทธิ์","Department":"11พิเศษเคมีบำบัด","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-07","CleanName":"สายพิน เล่งซ้าย","Department":"ศัลยกรรมพิเศษชั้น10","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-10","CleanName":"ไพลิน พิชัยณรงค์","Department":"MICU","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-08-11","CleanName":"มณีวรรณ สมอออน","Department":"MICU","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-11","CleanName":"มณีวรรณ สมอออน","Department":"MICU","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"จีรนันท์ เนินสุด","Department":"20/9ศช.","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"พิมลรัตน์ คำแก้ว","Department":"ศัลยกรรมพิเศษ 20/9 · ศัลยกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"ณัฐพร หิรัญชัย","Department":"EMS · อื่น ๆ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"นางเพลงภสรว์ ธนาเกียรติฐากร","Department":"คลินิกเบาหวาน อายุรกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"นางเพลงภสรว์ ธนาเกียรติฐากร","Department":"คลินิกเบาหวาน อายุรกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"ณัฏฐพัชร์ ปิยะวัฒนสกุล","Department":"NICU","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-08-19","CleanName":"สุพัตรา เมฆอากาศ","Department":"ไม่ระบุ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"ศุภมาศ ประดงจงเนตร","Department":"ห้องตรวจศัลยกรรม","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-08-19","CleanName":"กัญญภา รังษี","Department":"ห้องคลอด · สูติกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"กัญญภา รังษี","Department":"ห้องคลอด · สูติกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"ณิชชารีย์ พิริยจรัสชัย","Department":"ศูนย์พัฒนาคุณภาพ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"ณิชชารีย์ พิริยจรัสชัย","Department":"ศูนย์พัฒนาคุณภาพ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"จุฬารัตน์ อุตสาห์","Department":"ANC","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"เจริญ ดวนใหญ่","Department":"ผู้ป่วยนอกสูตินรีเวชกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"เจริญ ดวนใหญ่","Department":"ผู้ป่วยนอกสูตินรีเวชกรรม","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-08-19","CleanName":"จินตนา บุตรดา","Department":"หอผู้ป่วยหนักศัลยกรรม","Round":"1 เดือน","Score":39,"Percentage":98},{"DateStr":"2026-08-21","CleanName":"วนิษา อินมา","Department":"10ชาย","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-09-02","CleanName":"เพ็ญแข ศรีพานิช","Department":"ER","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-09-02","CleanName":"เพ็ญแข ศรีพานิช","Department":"ER","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-09-02","CleanName":"พิมพ์ญาดา พวงชัยบดินทร์","Department":"cssd","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-09-02","CleanName":"สุชาดา จันทร์วิเมลือง","Department":"วิสัญญี","Round":"ครั้งแรก","Score":38,"Percentage":95},{"DateStr":"2026-09-02","CleanName":"ศศินาถ ศรีโคตร","Department":"วิสัญญี","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-09-02","CleanName":"นัชชา กุลสิริอิทธิกร","Department":"ศัลยกรรมกระดูกพิเศษ ชั้น 10 · อื่น ๆ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-09-02","CleanName":"จีรนันท์ เนินสุเ","Department":"ศัลยกรรมสามัญชายชั้น 9","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-09-02","CleanName":"จีรนันท์ เนินสุด","Department":"ศัลยกรรมสามัญชายชั้น 9","Round":"1 เดือน","Score":40,"Percentage":100},{"DateStr":"2026-09-02","CleanName":"นางณิชมล พลรักษา","Department":"คลินิกสุขภาพจิต (อายุรกรรม) · อายุรกรรม","Round":"ครั้งแรก","Score":37,"Percentage":93},{"DateStr":"2026-09-02","CleanName":"นางณิชมล พลรักษา","Department":"คลินิกสุขภาพจิต (อายุรกรรม) · อายุรกรรม","Round":"ครั้งแรก","Score":37,"Percentage":93},{"DateStr":"2026-09-02","CleanName":"ขนิษฐา สถิรยุทธนา","Department":"หนักศัลยกรรมชั้น6 · ICU","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-09-02","CleanName":"วัชราภรณ์ ตันติวงศ์วิโรจน์","Department":"15พ","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-09-02","CleanName":"สุพิศ. ศรจอน","Department":"ห้องคลอด · สูติกรรม","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-09-03","CleanName":"สุชีรา อุส่าห์ดี","Department":"อายุรกรรมพิเศษ 20/15","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-09-03","CleanName":"สุชีรา อุส่าห์ดี","Department":"อายุรกรรมพิเศษ 20/15","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-09-05","CleanName":"สดุดี แสนทวีสุข","Department":"20/11หอผู้ป่วยเคมีบำบัด","Round":"ครั้งแรก","Score":39,"Percentage":98},{"DateStr":"2026-09-07","CleanName":"ปราวรัตน์ สุทธพจนารักษ์","Department":"ประกันชีวิต","Round":"ครั้งแรก","Score":38,"Percentage":95},{"DateStr":"2026-09-07","CleanName":"ปราวรัตน์ สุทธพจนารักษ์","Department":"ประกันชีวิต","Round":"ครั้งแรก","Score":38,"Percentage":95},{"DateStr":"2026-09-07","CleanName":"ปราวรัตน์ สุทธพจนารักษ์","Department":"ประกันชีวิต · อื่น ๆ","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-09-07","CleanName":"ปราวรัตน์ สุทธพจนารักษ์","Department":"ประกันชีวิต · อื่น ๆ","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-09-07","CleanName":"ปราวรัตน์ สุทธพจนารักษ์","Department":"ประกันชีวิต · อื่น ๆ","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-09-07","CleanName":"ปราวรัตน์ สุทธพจนารักษ์","Department":"ประกันชีวิต · อื่น ๆ","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-09-07","CleanName":"ปราวรัตน์ สุทธพจนารักษ์","Department":"ประกันชีวิต · อื่น ๆ","Round":"ประจำปี","Score":40,"Percentage":100},{"DateStr":"2026-09-10","CleanName":"กันยารัตน์ ริมใหม่","Department":"อายุรกรรมพิเศษ20/14","Round":"ครั้งแรก","Score":40,"Percentage":100},{"DateStr":"2026-09-10","CleanName":"กันยารัตน์ ริมใหม่","Department":"อายุรกรรมพิเศษ20/14","Round":"ครั้งแรก","Score":40,"Percentage":100}]};
+
+        // =========================================================================
+        // 2. DATA NORMALIZATION & HELPER FUNCTIONS
+        // =========================================================================
+        const C_LABELS = [
+            { key: 'C1', short: 'C1: อัตรากำลัง', full: 'C1: การบริหารจัดการอัตรากำลังและภาระงาน' },
+            { key: 'C2', short: 'C2: ตัดสินใจคลินิก', full: 'C2: การตัดสินใจทางคลินิกและแก้ไขปัญหาเฉพาะหน้า' },
+            { key: 'C3', short: 'C3: จัดการวิกฤต', full: 'C3: การจัดการภาวะวิกฤตและเหตุฉุกเฉิน' },
+            { key: 'C4', short: 'C4: นิเทศติดตาม', full: 'C4: การนิเทศและกำกับติดตามมาตรฐานการพยาบาล' },
+            { key: 'C5', short: 'C5: สื่อสารประสาน', full: 'C5: การสื่อสารและประสานงานสหสาขาวิชาชีพ' },
+            { key: 'C6', short: 'C6: บริหารความเสี่ยง', full: 'C6: การบริหารความเสี่ยงและความปลอดภัยผู้ป่วย' },
+            { key: 'C7', short: 'C7: จัดการทรัพยากร', full: 'C7: การจัดการทรัพยากรและเครื่องมือทางการแพทย์' },
+            { key: 'C8', short: 'C8: จริยธรรม/สิทธิ', full: 'C8: จริยธรรม จรรยาบรรณ และพิทักษ์สิทธิผู้ป่วย' },
+            { key: 'C9', short: 'C9: ภาวะผู้นำ/โค้ช', full: 'C9: ภาวะผู้นำและการให้คำปรึกษาแก่ทีมการพยาบาล' },
+            { key: 'C10', short: 'C10: รายงานส่งต่อ', full: 'C10: การรายงานและส่งต่อข้อมูลทางการบริหาร' }
+        ];
+
+        // Normalize person name for unique counting
+        function normalizeName(name) {
+            if (!name) return '';
+            return name
+                .replace(/^(นางสาว|นาง|น\.ส\.|น\.ส|น\s*ส)\s*/g, '')
+                .replace(/\./g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        // Build lookup map from assessment to infer Ward/AssignmentType for Quiz records if needed
+        const personMetaMap = {};
+        RAW_DATA.assessment.forEach(item => {
+            const norm = normalizeName(item.CleanName);
+            if (!personMetaMap[norm]) {
+                personMetaMap[norm] = {
+                    Ward: item.Ward,
+                    AssignmentType: item.AssignmentType
+                };
+            }
+        });
+
+        // Enrich Quiz records with inferred Ward & AssignmentType
+        const ENRICHED_QUIZ = RAW_DATA.quiz.map((q, idx) => {
+            const norm = normalizeName(q.CleanName);
+            let inferredWard = 'ไม่ระบุ';
+            if (q.Department && q.Department.includes('·')) {
+                inferredWard = q.Department.split('·')[1].trim();
+            } else if (personMetaMap[norm]) {
+                inferredWard = personMetaMap[norm].Ward;
+            }
+            const inferredAssignment = personMetaMap[norm] ? personMetaMap[norm].AssignmentType : 'ไม่ระบุ';
+            return {
+                ...q,
+                id: idx + 1,
+                NormName: norm,
+                Ward: inferredWard,
+                AssignmentType: inferredAssignment
+            };
+        });
+
+        const ENRICHED_ASSESSMENT = RAW_DATA.assessment.map((a, idx) => ({
+            ...a,
+            id: idx + 1,
+            NormName: normalizeName(a.CleanName)
+        }));
+
+        // Thai Date Formatter
+        function formatThaiDate(dateStr) {
+            if (!dateStr) return '-';
+            const [y, m, d] = dateStr.split('-');
+            const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const thaiYear = (parseInt(y, 10) + 543).toString().slice(-2);
+            return `${parseInt(d, 10)} ${thaiMonths[parseInt(m, 10) - 1]} ${thaiYear}`;
+        }
+
+        // =========================================================================
+        // 3. STATE MANAGEMENT & FILTERING
+        // =========================================================================
+        let state = {
+            activeTab: 'overview',
+            cChartType: 'bar', // 'bar' | 'radar'
+            quizTrendMode: 'daily', // 'daily' | 'monthly'
+            filters: {
+                ward: 'ALL',
+                assignment: 'ALL',
+                round: 'ALL',
+                evaluator: 'ALL',
+                search: ''
+            },
+            filteredAssessment: [],
+            filteredQuiz: []
+        };
+
+        // Chart Instances
+        let charts = {
+            cDomains: null,
+            scoreLevel: null,
+            assignmentType: null,
+            wardComp: null,
+            quizDist: null,
+            quizTrend: null,
+            individualRadar: null
+        };
+
+        function applyFilters() {
+            const { ward, assignment, round, evaluator, search } = state.filters;
+            const qSearch = search.toLowerCase().trim();
+
+            // Filter Assessment
+            state.filteredAssessment = ENRICHED_ASSESSMENT.filter(item => {
+                if (ward !== 'ALL' && item.Ward !== ward) return false;
+                if (assignment !== 'ALL' && item.AssignmentType !== assignment) return false;
+                if (round !== 'ALL' && item.Round !== round) return false;
+                if (evaluator !== 'ALL' && item.EvaluatorType !== evaluator) return false;
+                if (qSearch) {
+                    const matchName = item.CleanName.toLowerCase().includes(qSearch);
+                    const matchDept = item.Department.toLowerCase().includes(qSearch);
+                    const matchWard = item.Ward.toLowerCase().includes(qSearch);
+                    if (!matchName && !matchDept && !matchWard) return false;
+                }
+                return true;
+            });
+
+            // Filter Quiz (Apply Ward, Round, AssignmentType if matched, and Search)
+            state.filteredQuiz = ENRICHED_QUIZ.filter(item => {
+                if (ward !== 'ALL' && item.Ward !== ward) return false;
+                if (assignment !== 'ALL' && item.AssignmentType !== assignment) return false;
+                if (round !== 'ALL') {
+                    // Match exact round or treat '1 เดือน' under non-match
+                    if (item.Round !== round) return false;
+                }
+                if (qSearch) {
+                    const matchName = item.CleanName.toLowerCase().includes(qSearch);
+                    const matchDept = item.Department.toLowerCase().includes(qSearch);
+                    if (!matchName && !matchDept) return false;
+                }
+                return true;
+            });
+
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            updateOverviewKPIs();
+            renderOverviewCharts();
+            generateKeyInsights();
+            updateQuizTab();
+            renderRecordsTable();
+        }
+
+        // =========================================================================
+        // 4. TAB 1: OVERVIEW KPIS, INSIGHTS & CHARTS
+        // =========================================================================
+        function updateOverviewKPIs() {
+            const data = state.filteredAssessment;
+            const qData = state.filteredQuiz;
+
+            const count = data.length;
+            const uniquePeople = new Set(data.map(d => d.NormName)).size;
+
+            document.getElementById('kpi-assess-count').textContent = count.toLocaleString();
+            document.getElementById('kpi-assess-unique').textContent = `${uniquePeople.toLocaleString()} คน`;
+
+            if (count === 0) {
+                document.getElementById('kpi-assess-mean').textContent = '0.00';
+                document.getElementById('kpi-assess-median').textContent = '0';
+                document.getElementById('kpi-assess-minmax').textContent = '0-0';
+                document.getElementById('kpi-assess-passrate').textContent = '0.0%';
+                document.getElementById('kpi-assess-passcount').textContent = '0';
+                document.getElementById('kpi-assess-failcount').textContent = '0';
+            } else {
+                const scores = data.map(d => d.Score).sort((a, b) => a - b);
+                const sum = scores.reduce((a, b) => a + b, 0);
+                const mean = sum / count;
+                const mid = Math.floor(count / 2);
+                const median = count % 2 !== 0 ? scores[mid] : ((scores[mid - 1] + scores[mid]) / 2);
+                const min = scores[0];
+                const max = scores[scores.length - 1];
+
+                const passCount = scores.filter(s => s >= 60).length;
+                const failCount = count - passCount;
+                const passRate = (passCount / count) * 100;
+
+                document.getElementById('kpi-assess-mean').textContent = mean.toFixed(2);
+                document.getElementById('kpi-assess-median').textContent = Number.isInteger(median) ? median : median.toFixed(1);
+                document.getElementById('kpi-assess-minmax').textContent = `${min} – ${max}`;
+                document.getElementById('kpi-assess-passrate').textContent = `${passRate.toFixed(1)}%`;
+                document.getElementById('kpi-assess-passcount').textContent = `${passCount} รายการ`;
+                document.getElementById('kpi-assess-failcount').textContent = `${failCount} รายการ`;
+            }
+
+            // Quiz summary on Overview Tab
+            if (qData.length === 0) {
+                document.getElementById('kpi-overview-quiz-mean').textContent = '0.00';
+                document.getElementById('kpi-overview-quiz-pct').textContent = '0.0%';
+                document.getElementById('kpi-overview-quiz-n').textContent = '(0 รายการ)';
+            } else {
+                const qMean = qData.reduce((acc, cur) => acc + cur.Score, 0) / qData.length;
+                const qPct = (qMean / 40) * 100;
+                document.getElementById('kpi-overview-quiz-mean').textContent = qMean.toFixed(2);
+                document.getElementById('kpi-overview-quiz-pct').textContent = `${qPct.toFixed(1)}%`;
+                document.getElementById('kpi-overview-quiz-n').textContent = `(${qData.length} รายการ)`;
+            }
+        }
+
+        function computeCMeans(dataset) {
+            if (dataset.length === 0) return C_LABELS.map(() => 0);
+            return C_LABELS.map(c => {
+                const sum = dataset.reduce((acc, row) => acc + (row[c.key] || 0), 0);
+                return +(sum / dataset.length).toFixed(2);
+            });
+        }
+
+        function generateKeyInsights() {
+            const container = document.getElementById('keyInsightsContainer');
+            const data = state.filteredAssessment;
+
+            if (data.length === 0) {
+                container.innerHTML = `<div class="col-span-3 text-slate-300 text-center py-2">ไม่พบข้อมูลตามเงื่อนไขตัวกรองที่เลือก</div>`;
+                return;
+            }
+
+            const cMeans = computeCMeans(data);
+            let maxIdx = 0, minIdx = 0;
+            cMeans.forEach((val, idx) => {
+                if (val > cMeans[maxIdx]) maxIdx = idx;
+                if (val < cMeans[minIdx]) minIdx = idx;
+            });
+
+            // Assignment comparison
+            const assignGroups = {};
+            data.forEach(d => {
+                if (!assignGroups[d.AssignmentType]) assignGroups[d.AssignmentType] = [];
+                assignGroups[d.AssignmentType].push(d.Score);
+            });
+            const assignSummary = Object.entries(assignGroups).map(([k, arr]) => ({
+                type: k,
+                mean: arr.reduce((a, b) => a + b, 0) / arr.length,
+                n: arr.length
+            })).sort((a, b) => b.mean - a.mean);
+
+            const topAssign = assignSummary[0];
+            const lowAssign = assignSummary[assignSummary.length - 1];
+
+            // Fail group insight
+            const below60 = data.filter(d => d.Score < 60);
+            const newNursesBelow60 = below60.filter(d => d.AssignmentType === 'เวรตรวจการใหม่').length;
+
+            container.innerHTML = `
+                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10">
+                    <div class="flex items-center gap-2 text-emerald-300 font-semibold mb-1.5 font-prompt text-xs uppercase tracking-wide">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span>จุดแข็งด้านสมรรถนะ</span>
+                    </div>
+                    <p class="text-slate-100 leading-relaxed">
+                        สมรรถนะด้าน <strong>${C_LABELS[maxIdx].short}</strong> ได้คะแนนเฉลี่ยสูงสุดที่ <strong>${cMeans[maxIdx].toFixed(2)} / 5.00</strong> สะท้อนความเข้มแข็งในการปฏิบัติบทบาทเวรตรวจการตามมาตรฐานวิชาชีพ
+                    </p>
+                </div>
+
+                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10">
+                    <div class="flex items-center gap-2 text-amber-300 font-semibold mb-1.5 font-prompt text-xs uppercase tracking-wide">
+                        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                        <span>โอกาสพัฒนา (GAP)</span>
+                    </div>
+                    <p class="text-slate-100 leading-relaxed">
+                        สมรรถนะด้าน <strong>${C_LABELS[minIdx].short}</strong> มีค่าเฉลี่ยต่ำสุด (<strong>${cMeans[minIdx].toFixed(2)} / 5.00</strong>) ควรจัดอบรมเชิงปฏิบัติการหรือระบบพี่เลี้ยง (Coaching) เสริมทักษะเฉพาะด้าน
+                    </p>
+                </div>
+
+                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10">
+                    <div class="flex items-center gap-2 text-teal-300 font-semibold mb-1.5 font-prompt text-xs uppercase tracking-wide">
+                        <i data-lucide="git-compare" class="w-4 h-4"></i>
+                        <span>เปรียบเทียบกลุ่มเวรตรวจการ</span>
+                    </div>
+                    <p class="text-slate-100 leading-relaxed">
+                        ${assignSummary.length > 1 
+                            ? `<strong>${topAssign.type}</strong> มีคะแนนเฉลี่ยสูงสุด (<strong>${topAssign.mean.toFixed(1)}</strong>) ขณะที่ <strong>${lowAssign.type}</strong> เฉลี่ย <strong>${lowAssign.mean.toFixed(1)}</strong>${below60.length > 0 ? ` (พบกลุ่มต่ำกว่าเกณฑ์ 60 คะแนน รวม ${below60.length} รายการ)` : ''}`
+                            : `กลุ่ม <strong>${topAssign.type}</strong> มีคะแนนเฉลี่ย <strong>${topAssign.mean.toFixed(2)} คะแนน</strong> (จำนวน ${topAssign.n} รายการ)`
+                        }
+                    </p>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function toggleCChartType(type) {
+            state.cChartType = type;
+            const btnBar = document.getElementById('btn-c-bar');
+            const btnRadar = document.getElementById('btn-c-radar');
+            if (type === 'bar') {
+                btnBar.className = 'px-3 py-1 text-xs font-medium rounded-lg bg-white text-[#0D9488] shadow-sm transition';
+                btnRadar.className = 'px-3 py-1 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+            } else {
+                btnRadar.className = 'px-3 py-1 text-xs font-medium rounded-lg bg-white text-[#0D9488] shadow-sm transition';
+                btnBar.className = 'px-3 py-1 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+            }
+            renderCDomainsChart();
+        }
+
+        function renderCDomainsChart() {
+            const ctx = document.getElementById('competencyDomainsChart').getContext('2d');
+            const data = state.filteredAssessment;
+            const cMeans = computeCMeans(data);
+
+            // Update Max/Min Badges
+            if (data.length > 0) {
+                let maxIdx = 0, minIdx = 0;
+                cMeans.forEach((v, i) => {
+                    if (v > cMeans[maxIdx]) maxIdx = i;
+                    if (v < cMeans[minIdx]) minIdx = i;
+                });
+                document.getElementById('badge-max-c').textContent = `${C_LABELS[maxIdx].short} (${cMeans[maxIdx].toFixed(2)})`;
+                document.getElementById('badge-min-c').textContent = `${C_LABELS[minIdx].short} (${cMeans[minIdx].toFixed(2)})`;
+            } else {
+                document.getElementById('badge-max-c').textContent = '-';
+                document.getElementById('badge-min-c').textContent = '-';
+            }
+
+            if (charts.cDomains) charts.cDomains.destroy();
+
+            const maxVal = Math.max(...cMeans);
+            const minVal = Math.min(...cMeans);
+
+            if (state.cChartType === 'bar') {
+                const bgColors = cMeans.map(v => {
+                    if (data.length === 0) return '#0D9488';
+                    if (v === maxVal) return '#10B981'; // Emerald for highest
+                    if (v === minVal) return '#F43F5E'; // Rose for lowest
+                    return '#0D9488'; // Medical Teal
+                });
+
+                charts.cDomains = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: C_LABELS.map(c => c.short),
+                        datasets: [{
+                            label: 'คะแนนเฉลี่ย (เต็ม 5)',
+                            data: cMeans,
+                            backgroundColor: bgColors,
+                            borderRadius: 6,
+                            barThickness: 18
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                min: 0,
+                                max: 5,
+                                grid: { color: '#F1F5F9' },
+                                ticks: { font: { family: 'Sarabun' } }
+                            },
+                            y: {
+                                grid: { display: false },
+                                ticks: { font: { family: 'Sarabun', size: 12, weight: '500' } }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    title: (items) => C_LABELS[items[0].dataIndex].full,
+                                    label: (item) => ` คะแนนเฉลี่ย: ${item.raw.toFixed(2)} / 5.00`
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                charts.cDomains = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: C_LABELS.map(c => c.short),
+                        datasets: [{
+                            label: 'คะแนนเฉลี่ยกลุ่มที่เลือก',
+                            data: cMeans,
+                            backgroundColor: 'rgba(13, 148, 136, 0.2)',
+                            borderColor: '#0D9488',
+                            pointBackgroundColor: '#0F172A',
+                            pointBorderColor: '#fff',
+                            pointRadius: 4,
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                min: 0,
+                                max: 5,
+                                ticks: { stepSize: 1, backdropColor: 'transparent', font: { size: 10 } },
+                                pointLabels: { font: { family: 'Sarabun', size: 11, weight: '600' } },
+                                grid: { color: '#E2E8F0' }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    title: (items) => C_LABELS[items[0].dataIndex].full,
+                                    label: (item) => ` คะแนนเฉลี่ย: ${item.raw.toFixed(2)} / 5.00`
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function renderScoreLevelDoughnut() {
+            const ctx = document.getElementById('scoreLevelDoughnutChart').getContext('2d');
+            const data = state.filteredAssessment;
+
+            const buckets = [
+                { label: 'ดีเยี่ยม (90-100)', count: 0, color: '#0D9488', badgeBg: 'bg-teal-50 text-teal-800 border-teal-200' },
+                { label: 'ดี (80-89)', count: 0, color: '#10B981', badgeBg: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+                { label: 'ปานกลาง (70-79)', count: 0, color: '#3B82F6', badgeBg: 'bg-blue-50 text-blue-800 border-blue-200' },
+                { label: 'พอใช้ (60-69)', count: 0, color: '#F59E0B', badgeBg: 'bg-amber-50 text-amber-800 border-amber-200' },
+                { label: 'ต้องพัฒนา (<60)', count: 0, color: '#F43F5E', badgeBg: 'bg-rose-50 text-rose-800 border-rose-200' }
+            ];
+
+            data.forEach(d => {
+                if (d.Score >= 90) buckets[0].count++;
+                else if (d.Score >= 80) buckets[1].count++;
+                else if (d.Score >= 70) buckets[2].count++;
+                else if (d.Score >= 60) buckets[3].count++;
+                else buckets[4].count++;
+            });
+
+            if (charts.scoreLevel) charts.scoreLevel.destroy();
+
+            charts.scoreLevel = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: buckets.map(b => b.label),
+                    datasets: [{
+                        data: buckets.map(b => b.count),
+                        backgroundColor: buckets.map(b => b.color),
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { family: 'Sarabun', size: 11 },
+                                padding: 12,
+                                usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const total = data.length || 1;
+                                    const pct = ((ctx.raw / total) * 100).toFixed(1);
+                                    return ` ${ctx.label}: ${ctx.raw} รายการ (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Custom summary pills
+            const legendContainer = document.getElementById('doughnutLegendCustom');
+            legendContainer.innerHTML = buckets.map(b => {
+                const pct = data.length ? ((b.count / data.length) * 100).toFixed(0) : 0;
+                return `
+                    <div class="px-2.5 py-1.5 rounded-lg border ${b.badgeBg} flex items-center justify-between">
+                        <span class="truncate">${b.label.split(' ')[0]}</span>
+                        <strong>${b.count} (${pct}%)</strong>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAssignmentTypeChart() {
+            const ctx = document.getElementById('assignmentTypeChart').getContext('2d');
+            const data = state.filteredAssessment;
+
+            const types = ['เวรตรวจการประจำ', 'เวรตรวจการสำรอง', 'เวรตรวจการใหม่'];
+            const stats = types.map(t => {
+                const subset = data.filter(d => d.AssignmentType === t);
+                const mean = subset.length ? subset.reduce((a, b) => a + b.Score, 0) / subset.length : 0;
+                return { type: t, mean: +mean.toFixed(2), count: subset.length };
+            });
+
+            if (charts.assignmentType) charts.assignmentType.destroy();
+
+            charts.assignmentType = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: stats.map(s => `${s.type} (n=${s.count})`),
+                    datasets: [{
+                        label: 'คะแนนเฉลี่ย (เต็ม 100)',
+                        data: stats.map(s => s.mean),
+                        backgroundColor: ['#0D9488', '#0284C7', '#F59E0B'],
+                        borderRadius: 8,
+                        barThickness: 42
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 100,
+                            grid: { color: '#F1F5F9' },
+                            ticks: { font: { family: 'Sarabun' } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Sarabun', size: 12, weight: '600' } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ` คะแนนเฉลี่ย: ${ctx.raw.toFixed(2)} คะแนน`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderWardComparisonChart() {
+            const ctx = document.getElementById('wardComparisonChart').getContext('2d');
+            const data = state.filteredAssessment;
+
+            const wardMap = {};
+            data.forEach(d => {
+                if (!wardMap[d.Ward]) wardMap[d.Ward] = [];
+                wardMap[d.Ward].push(d.Score);
+            });
+
+            const wardStats = Object.entries(wardMap).map(([ward, scores]) => ({
+                ward,
+                mean: +(scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2),
+                count: scores.length
+            })).sort((a, b) => b.mean - a.mean);
+
+            if (charts.wardComp) charts.wardComp.destroy();
+
+            charts.wardComp = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: wardStats.map(w => `${w.ward} (${w.count})`),
+                    datasets: [{
+                        label: 'คะแนนเฉลี่ย (เต็ม 100)',
+                        data: wardStats.map(w => w.mean),
+                        backgroundColor: '#0F172A',
+                        hoverBackgroundColor: '#0D9488',
+                        borderRadius: 6,
+                        barThickness: 22
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            min: 0,
+                            max: 100,
+                            grid: { color: '#F1F5F9' },
+                            ticks: { font: { family: 'Sarabun' } }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Sarabun', size: 12, weight: '500' } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ` คะแนนเฉลี่ย: ${ctx.raw.toFixed(2)} คะแนน`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderOverviewCharts() {
+            renderCDomainsChart();
+            renderScoreLevelDoughnut();
+            renderAssignmentTypeChart();
+            renderWardComparisonChart();
+        }
+
+        // =========================================================================
+        // 5. TAB 2: QUIZ ANALYTICS
+        // =========================================================================
+        function updateQuizTab() {
+            const qData = state.filteredQuiz;
+            const total = qData.length;
+            const unique = new Set(qData.map(q => q.NormName)).size;
+
+            document.getElementById('quiz-kpi-total').textContent = total.toLocaleString();
+            document.getElementById('quiz-kpi-unique').textContent = unique.toLocaleString();
+            document.getElementById('quiz-kpi-attempts-per-user').textContent = unique ? (total / unique).toFixed(2) : '0';
+
+            if (total === 0) {
+                document.getElementById('quiz-kpi-mean').textContent = '0.00';
+                document.getElementById('quiz-kpi-pct').textContent = '0.0%';
+                document.getElementById('quiz-kpi-perfect-rate').textContent = '0.0%';
+                document.getElementById('quiz-kpi-perfect-count').textContent = '0';
+            } else {
+                const mean = qData.reduce((a, b) => a + b.Score, 0) / total;
+                const pct = (mean / 40) * 100;
+                const perfectCount = qData.filter(q => q.Score === 40).length;
+                const perfectRate = (perfectCount / total) * 100;
+
+                document.getElementById('quiz-kpi-mean').textContent = mean.toFixed(2);
+                document.getElementById('quiz-kpi-pct').textContent = `${pct.toFixed(1)}%`;
+                document.getElementById('quiz-kpi-perfect-rate').textContent = `${perfectRate.toFixed(1)}%`;
+                document.getElementById('quiz-kpi-perfect-count').textContent = perfectCount.toLocaleString();
+            }
+
+            renderQuizDistributionChart();
+            renderQuizTrendChart();
+            renderQuizTable();
+        }
+
+        function renderQuizDistributionChart() {
+            const ctx = document.getElementById('quizDistributionChart').getContext('2d');
+            const qData = state.filteredQuiz;
+
+            const bins = [
+                { label: '40 คะแนน (เต็ม)', count: qData.filter(q => q.Score === 40).length, color: '#10B981' },
+                { label: '39 คะแนน', count: qData.filter(q => q.Score === 39).length, color: '#0D9488' },
+                { label: '38 คะแนน', count: qData.filter(q => q.Score === 38).length, color: '#3B82F6' },
+                { label: '37 คะแนน', count: qData.filter(q => q.Score === 37).length, color: '#F59E0B' },
+                { label: 'ต่ำกว่า 37 คะแนน', count: qData.filter(q => q.Score < 37).length, color: '#F43F5E' }
+            ];
+
+            if (charts.quizDist) charts.quizDist.destroy();
+
+            charts.quizDist = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: bins.map(b => b.label),
+                    datasets: [{
+                        label: 'จำนวนครั้งที่สอบ',
+                        data: bins.map(b => b.count),
+                        backgroundColor: bins.map(b => b.color),
+                        borderRadius: 8,
+                        barThickness: 36
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#F1F5F9' },
+                            ticks: { font: { family: 'Sarabun' } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Sarabun', size: 11, weight: '600' } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const pct = qData.length ? ((ctx.raw / qData.length) * 100).toFixed(1) : 0;
+                                    return ` จำนวน: ${ctx.raw} ครั้ง (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function toggleQuizTrendMode(mode) {
+            state.quizTrendMode = mode;
+            const btnD = document.getElementById('btn-q-daily');
+            const btnM = document.getElementById('btn-q-monthly');
+            if (mode === 'daily') {
+                btnD.className = 'px-3 py-1 text-xs font-medium rounded-lg bg-white text-[#0D9488] shadow-sm transition';
+                btnM.className = 'px-3 py-1 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+            } else {
+                btnM.className = 'px-3 py-1 text-xs font-medium rounded-lg bg-white text-[#0D9488] shadow-sm transition';
+                btnD.className = 'px-3 py-1 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+            }
+            renderQuizTrendChart();
+        }
+
+        function renderQuizTrendChart() {
+            const ctx = document.getElementById('quizTrendChart').getContext('2d');
+            const qData = state.filteredQuiz;
+
+            let labels = [];
+            let counts = [];
+
+            if (state.quizTrendMode === 'daily') {
+                const dateMap = {};
+                qData.forEach(q => {
+                    dateMap[q.DateStr] = (dateMap[q.DateStr] || 0) + 1;
+                });
+                const sortedDates = Object.keys(dateMap).sort();
+                labels = sortedDates.map(d => formatThaiDate(d));
+                counts = sortedDates.map(d => dateMap[d]);
+            } else {
+                const monthNames = {
+                    '2026-06': 'มิถุนายน 2569',
+                    '2026-07': 'กรกฎาคม 2569',
+                    '2026-08': 'สิงหาคม 2569',
+                    '2026-09': 'กันยายน 2569'
+                };
+                const mMap = { '2026-06': 0, '2026-07': 0, '2026-08': 0, '2026-09': 0 };
+                qData.forEach(q => {
+                    const ym = q.DateStr.slice(0, 7);
+                    if (mMap[ym] !== undefined) mMap[ym]++;
+                });
+                labels = Object.keys(mMap).map(k => monthNames[k]);
+                counts = Object.values(mMap);
+            }
+
+            if (charts.quizTrend) charts.quizTrend.destroy();
+
+            charts.quizTrend = new Chart(ctx, {
+                type: state.quizTrendMode === 'daily' ? 'line' : 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'จำนวนครั้งที่ส่งแบบทดสอบ',
+                        data: counts,
+                        borderColor: '#0D9488',
+                        backgroundColor: state.quizTrendMode === 'daily' ? 'rgba(13, 148, 136, 0.15)' : '#0D9488',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#0F172A',
+                        borderRadius: 8,
+                        barThickness: 45
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#F1F5F9' },
+                            ticks: { font: { family: 'Sarabun' } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Sarabun', size: 11 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function renderQuizTable() {
+            const tbody = document.getElementById('quizTableBody');
+            const sortBy = document.getElementById('quizSortSelect').value;
+            let list = [...state.filteredQuiz];
+
+            list.sort((a, b) => {
+                if (sortBy === 'date_desc') return b.DateStr.localeCompare(a.DateStr);
+                if (sortBy === 'date_asc') return a.DateStr.localeCompare(b.DateStr);
+                if (sortBy === 'score_desc') return b.Score - a.Score || b.DateStr.localeCompare(a.DateStr);
+                if (sortBy === 'score_asc') return a.Score - b.Score || b.DateStr.localeCompare(a.DateStr);
+                if (sortBy === 'name_asc') return a.CleanName.localeCompare(b.CleanName, 'th');
+                return 0;
+            });
+
+            document.getElementById('quiz-table-count').textContent = list.length.toLocaleString();
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">ไม่พบข้อมูลแบบทดสอบตามตัวกรองที่เลือก</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map((item, idx) => {
+                let scoreBadge = 'bg-emerald-100 text-emerald-800';
+                if (item.Score < 37) scoreBadge = 'bg-rose-100 text-rose-800';
+                else if (item.Score < 40) scoreBadge = 'bg-amber-100 text-amber-800';
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition-colors">
+                        <td class="py-2.5 px-4 text-slate-500 text-xs">${idx + 1}</td>
+                        <td class="py-2.5 px-4 text-slate-600 text-xs">${formatThaiDate(item.DateStr)}</td>
+                        <td class="py-2.5 px-4 font-medium text-slate-900">${item.CleanName}</td>
+                        <td class="py-2.5 px-4 text-slate-600 text-xs">${item.Department}</td>
+                        <td class="py-2.5 px-4">
+                            <span class="inline-block px-2 py-0.5 rounded-md text-xs bg-slate-100 text-slate-700">${item.Round}</span>
+                        </td>
+                        <td class="py-2.5 px-4 text-center">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${scoreBadge}">${item.Score} / 40</span>
+                        </td>
+                        <td class="py-2.5 px-4 text-center font-semibold text-slate-700 text-xs">${item.Percentage}%</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 6. TAB 3: INDIVIDUAL RECORDS & MODAL RADAR
+        // =========================================================================
+        function getScoreBadgeClass(score) {
+            if (score >= 90) return 'bg-teal-100 text-teal-900 border-teal-300';
+            if (score >= 80) return 'bg-emerald-100 text-emerald-900 border-emerald-300';
+            if (score >= 70) return 'bg-blue-100 text-blue-900 border-blue-300';
+            if (score >= 60) return 'bg-amber-100 text-amber-900 border-amber-300';
+            return 'bg-rose-100 text-rose-900 border-rose-300';
+        }
+
+        function getCCellStyle(val) {
+            if (val === 5) return 'text-emerald-700 font-bold bg-emerald-50/70';
+            if (val === 4) return 'text-teal-700 font-semibold';
+            if (val <= 2) return 'text-rose-600 font-bold bg-rose-50/70';
+            return 'text-slate-600';
+        }
+
+        function renderRecordsTable() {
+            const tbody = document.getElementById('recordsTableBody');
+            const sortBy = document.getElementById('recordSortSelect').value;
+            let list = [...state.filteredAssessment];
+
+            list.sort((a, b) => {
+                if (sortBy === 'date_desc') return b.DateStr.localeCompare(a.DateStr);
+                if (sortBy === 'score_desc') return b.Score - a.Score;
+                if (sortBy === 'score_asc') return a.Score - b.Score;
+                if (sortBy === 'name_asc') return a.CleanName.localeCompare(b.CleanName, 'th');
+                return 0;
+            });
+
+            document.getElementById('records-count-badge').textContent = list.length.toLocaleString();
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="21" class="py-10 text-center text-slate-400">ไม่พบข้อมูลการประเมินตามเงื่อนไขที่กำหนด</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(row => {
+                const evalLabel = row.EvaluatorType === 'mentor'
+                    ? `<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[11px] font-medium">พี่เลี้ยง</span>`
+                    : `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px]">ตนเอง</span>`;
+
+                return `
+                    <tr onclick="openIndividualModal(${row.id})" class="hover:bg-teal-50/40 cursor-pointer transition-colors group">
+                        <td class="py-2.5 px-3 text-center">
+                            <button class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 text-[#0D9488] group-hover:bg-[#0D9488] group-hover:text-white text-xs font-medium transition">
+                                <i data-lucide="radar" class="w-3.5 h-3.5"></i>
+                                <span>ดูกราฟ</span>
+                            </button>
+                        </td>
+                        <td class="py-2.5 px-3 text-slate-600">${formatThaiDate(row.DateStr)}</td>
+                        <td class="py-2.5 px-3 font-semibold text-slate-900">${row.CleanName}</td>
+                        <td class="py-2.5 px-3 text-slate-600">${row.Position}</td>
+                        <td class="py-2.5 px-3 text-slate-700">${row.Department}</td>
+                        <td class="py-2.5 px-3 text-slate-700">${row.Ward}</td>
+                        <td class="py-2.5 px-3 text-slate-700">${row.AssignmentType}</td>
+                        <td class="py-2.5 px-3 text-slate-600">${row.Experience}</td>
+                        <td class="py-2.5 px-3 text-slate-600">${row.Round}</td>
+                        <td class="py-2.5 px-3">${evalLabel}</td>
+                        <td class="py-2.5 px-3 text-center">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border ${getScoreBadgeClass(row.Score)}">
+                                ${row.Score}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-2 text-center ${getCCellStyle(row.C1)}">${row.C1}</td>
+                        <td class="py-2.5 px-2 text-center ${getCCellStyle(row.C2)}">${row.C2}</td>
+                        <td class="py-2.5 px-2 text-center ${getCCellStyle(row.C3)}">${row.C3}</td>
+                        <td class="py-2.5 px-2 text-center ${getCCellStyle(row.C4)}">${row.C4}</td>
+                        <td class="py-2.5 px-2 text-center ${getCCellStyle(row.C5)}">${row.C5}</td>
+                        <td class="py-2.5 px-2 text-center ${getCCellStyle(row.C6)}">${row.C6}</td>
+                        <td class="py-2.5 px-2 text-center ${getCCellStyle(row.C7)}">${row.C7}</td>
+                        <td class="py-2.5 px-2 text-center ${getCCellStyle(row.C8)}">${row.C8}</td>
+                        <td class="py-2.5 px-2 text-center ${getCCellStyle(row.C9)}">${row.C9}</td>
+                        <td class="py-2.5 px-2 text-center ${getCCellStyle(row.C10)}">${row.C10}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openIndividualModal(recordId) {
+            const person = ENRICHED_ASSESSMENT.find(r => r.id === recordId);
+            if (!person) return;
+
+            const overallCMeans = computeCMeans(ENRICHED_ASSESSMENT);
+            const personCScores = C_LABELS.map(c => person[c.key]);
+
+            document.getElementById('modal-person-name').textContent = person.CleanName;
+            document.getElementById('modal-person-subtitle').textContent = `${person.Position} • หน่วยงาน: ${person.Department} (กลุ่มงาน${person.Ward})`;
+            document.getElementById('modal-assignment').textContent = person.AssignmentType;
+            document.getElementById('modal-round').textContent = `${person.Round} (${formatThaiDate(person.DateStr)})`;
+            document.getElementById('modal-evaluator').textContent = person.EvaluatorType === 'mentor'
+                ? `พี่เลี้ยง (${person.MentorName || 'ระบุ'})`
+                : 'ประเมินตนเอง (Self)';
+            document.getElementById('modal-score').textContent = `${person.Score} / 100 คะแนน`;
+
+            // Populate C1-C10 breakdown list
+            const listContainer = document.getElementById('modal-c-list');
+            listContainer.innerHTML = C_LABELS.map((c, idx) => {
+                const pVal = personCScores[idx];
+                const avgVal = overallCMeans[idx];
+                const diff = (pVal - avgVal).toFixed(2);
+                const diffBadge = diff >= 0
+                    ? `<span class="text-emerald-600 font-semibold">+${diff}</span>`
+                    : `<span class="text-rose-600 font-semibold">${diff}</span>`;
+
+                return `
+                    <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
+                        <span class="text-slate-700 truncate pr-2" title="${c.full}">${c.short}</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="font-bold text-slate-900">${pVal}</span>
+                            <span class="text-[11px] text-slate-400">(เฉลี่ย ${avgVal})</span>
+                            <span class="text-[11px] w-10 text-right">${diffBadge}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Show Modal
+            document.getElementById('individualModal').classList.remove('hidden');
+
+            // Render Radar Chart inside Modal
+            const ctx = document.getElementById('individualRadarChart').getContext('2d');
+            if (charts.individualRadar) charts.individualRadar.destroy();
+
+            charts.individualRadar = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: C_LABELS.map(c => c.key),
+                    datasets: [
+                        {
+                            label: person.CleanName,
+                            data: personCScores,
+                            backgroundColor: 'rgba(13, 148, 136, 0.25)',
+                            borderColor: '#0D9488',
+                            pointBackgroundColor: '#0D9488',
+                            borderWidth: 2.5
+                        },
+                        {
+                            label: 'ค่าเฉลี่ยรวมทั้งหมด (N=133)',
+                            data: overallCMeans,
+                            backgroundColor: 'rgba(148, 163, 184, 0.15)',
+                            borderColor: '#64748B',
+                            borderDash: [4, 4],
+                            pointBackgroundColor: '#64748B',
+                            borderWidth: 1.5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            min: 0,
+                            max: 5,
+                            ticks: { stepSize: 1, backdropColor: 'transparent', font: { size: 10 } },
+                            pointLabels: { font: { family: 'Prompt', size: 11, weight: '600' } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { font: { family: 'Sarabun', size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function closeIndividualModal() {
+            document.getElementById('individualModal').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // 7. EXPORT CSV & TAB SWITCHING & EVENTS
+        // =========================================================================
+        function exportFilteredCSV() {
+            const rows = state.filteredAssessment;
+            if (rows.length === 0) {
+                showToast('ไม่มีข้อมูลสำหรับส่งออก');
+                return;
+            }
+
+            const headers = [
+                'วันที่ประเมิน', 'ชื่อ-สกุล', 'ตำแหน่ง', 'หน่วยงาน', 'กลุ่มงาน',
+                'ประเภทเวรตรวจการ', 'ประสบการณ์', 'รอบการประเมิน', 'ประเภทผู้ประเมิน',
+                'ชื่อพี่เลี้ยง', 'คะแนนรวม', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10'
+            ];
+
+            const csvLines = [
+                headers.join(','),
+                ...rows.map(r => [
+                    r.DateStr,
+                    `"${r.CleanName}"`,
+                    `"${r.Position}"`,
+                    `"${r.Department}"`,
+                    `"${r.Ward}"`,
+                    `"${r.AssignmentType}"`,
+                    `"${r.Experience}"`,
+                    `"${r.Round}"`,
+                    r.EvaluatorType,
+                    `"${r.MentorName}"`,
+                    r.Score,
+                    r.C1, r.C2, r.C3, r.C4, r.C5, r.C6, r.C7, r.C8, r.C9, r.C10
+                ].join(','))
+            ];
+
+            // Add UTF-8 BOM for Thai Excel compatibility
+            const bom = '\uFEFF';
+            const blob = new Blob([bom + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `nursing_competency_export_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast(`ส่งออกข้อมูลสำเร็จ (${rows.length} รายการ)`);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            ['overview', 'quiz', 'records'].forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const content = document.getElementById(`tab-content-${t}`);
+                if (t === tabName) {
+                    btn.className = 'tab-active whitespace-nowrap py-3.5 px-4 text-sm font-prompt flex items-center gap-2 rounded-t-xl transition-all';
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 whitespace-nowrap py-3.5 px-4 text-sm font-prompt flex items-center gap-2 rounded-t-xl transition-all';
+                    content.classList.add('hidden');
+                }
+            });
+        }
+
+        // Bind Filter Listeners
+        document.getElementById('filterWard').addEventListener('change', (e) => {
+            state.filters.ward = e.target.value;
+            applyFilters();
+        });
+        document.getElementById('filterAssignment').addEventListener('change', (e) => {
+            state.filters.assignment = e.target.value;
+            applyFilters();
+        });
+        document.getElementById('filterRound').addEventListener('change', (e) => {
+            state.filters.round = e.target.value;
+            applyFilters();
+        });
+        document.getElementById('filterEvaluator').addEventListener('change', (e) => {
+            state.filters.evaluator = e.target.value;
+            applyFilters();
+        });
+        document.getElementById('filterSearch').addEventListener('input', (e) => {
+            state.filters.search = e.target.value;
+            applyFilters();
+        });
+
+        document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+            state.filters = {
+                ward: 'ALL',
+                assignment: 'ALL',
+                round: 'ALL',
+                evaluator: 'ALL',
+                search: ''
+            };
+            document.getElementById('filterWard').value = 'ALL';
+            document.getElementById('filterAssignment').value = 'ALL';
+            document.getElementById('filterRound').value = 'ALL';
+            document.getElementById('filterEvaluator').value = 'ALL';
+            document.getElementById('filterSearch').value = '';
+            applyFilters();
+            showToast('รีเซ็ตตัวกรองทั้งหมดเรียบร้อยแล้ว');
+        });
+
+        // Initialize Dashboard on Window Load
+        window.onload = function () {
+            lucide.createIcons();
+            applyFilters();
+        };
+    </script>
+</body>
+</html>
